@@ -1,0 +1,43 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&display=swap");
+
+.apropos { font-family: Barlow, system-ui, sans-serif; color: #141414; background: #fff; line-height: 1.6; }
+.apropos * { box-sizing: border-box; }
+.apropos h1, .apropos h2, .ap-logo, .ap-calcul output { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 800; line-height: 1.1; }
+.apropos h1 { font-size: clamp(2.4rem, 6vw, 4.2rem); max-width: 18ch; margin: 0 0 1rem; }
+.apropos h2 { font-size: clamp(2rem, 4vw, 2.8rem); margin: 0 0 1.5rem; }
+.apropos h3 { margin: 0 0 .4rem; font-size: 1.15rem; }
+.apropos :focus-visible { outline: 3px solid #e1ad01; outline-offset: 2px; }
+
+.ap-barre { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 5vw; background: #000; border-top: 5px solid #e1ad01; }
+.ap-barre a { color: #fff; text-decoration: none; }
+.ap-barre .ap-logo { font-size: 1.7rem; }
+.ap-logo b { color: #e1ad01; }
+
+.ap-hero { padding: 5rem 5vw; background: #141414; color: #fff; }
+.ap-hero p { max-width: 60ch; font-size: 1.2rem; margin: 0; }
+.ap-section { padding: 4rem 5vw; }
+.ap-gris { background: #f3f4f5; }
+.ap-sombre { background: #1b1b1b; color: #fff; }
+.ap-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 2rem; padding: 0; margin: 1.5rem 0; }
+.ap-trait { border-top: 3px solid #e1ad01; padding-top: 1rem; }
+.apropos ol.ap-grille { list-style: none; counter-reset: etape; }
+.ap-grille li { counter-increment: etape; background: #fff; padding: 1.5rem; border-radius: 14px; }
+.ap-grille li::before { content: counter(etape); display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 1rem; border-radius: 50%; background: #e1ad01; color: #141414; font-weight: 600; }
+
+.ap-regles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 3rem; align-items: start; }
+.ap-regles ul { padding-left: 1.2rem; }
+.ap-calcul { display: grid; gap: 1rem; padding: 2rem; border: 1px solid #d9dbde; border-radius: 16px; }
+.ap-calcul label { display: grid; gap: .3rem; font-weight: 600; }
+.ap-calcul input { width: 100%; height: 48px; padding: 0 .8rem; font: inherit; border: 1px solid #d9dbde; border-radius: 10px; }
+.ap-calcul output { font-size: 3rem; color: #8a6a00; }
+
+.ap-membre { text-align: center; padding: 2rem 1rem; background: #f3f4f5; border-radius: 14px; }
+.ap-membre span { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 1rem; border-radius: 50%; background: #141414; color: #fff; font-size: 1.4rem; font-weight: 600; }
+.ap-tech { color: #5d6168; }
+.ap-pied { padding: 2rem 5vw; background: #000; color: #fff; }
+
+/* Supprime le cadre blanc ajouté par le modèle Vite (index.css) */
+html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+#root { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; text-align: left !important; display: block !important; }
+.home h1, .home h2, .home h3, .apropos h1, .apropos h2, .apropos h3 { color: inherit; letter-spacing: normal; }
+.apropos .ap-barre .ap-logo { color: #e1ad01; }

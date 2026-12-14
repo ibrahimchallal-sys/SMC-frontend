@@ -1,0 +1,104 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&display=swap");
+
+.home {
+  --accent: #e1ad01;
+  --noir: #141414;
+  --gris: #f3f4f5;
+  --bord: #d9dbde;
+  font-family: Barlow, system-ui, sans-serif;
+  color: var(--noir);
+  background: #fff;
+}
+.home *, .home *::before, .home *::after { box-sizing: border-box; }
+.home h1, .home h2, .home .logo { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 800; }
+.home h1 { font-size: clamp(2.6rem, 7vw, 5rem); line-height: 1; margin: 0 0 .5rem; }
+.home h2 { font-size: clamp(2rem, 4vw, 3rem); margin: 0 0 1.5rem; }
+.home h3 { margin: 0 0 .3rem; font-size: 1.15rem; }
+.home button, .home input, .home select { font: inherit; }
+.home button { cursor: pointer; }
+.home :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.home .btn { background: var(--accent); color: #141414; border: 0; border-radius: 10px; padding: .85rem 1.5rem; font-weight: 600; }
+.home .btn:hover { background: #c99a00; }
+.home .btn.petit { padding: .5rem 1rem; }
+.home .lien { background: none; border: 0; color: inherit; font-weight: 600; padding: .4rem 0; }
+
+.barre { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding: .9rem 5vw; background: #000; color: #fff; border-top: 5px solid var(--accent); }
+.logo { display: flex; align-items: center; gap: .4rem; font-size: 1.7rem; color: #fff; text-decoration: none; }
+.logo svg { width: 42px; }
+.logo b { color: var(--accent); }
+.barre nav { display: flex; gap: 1.5rem; }
+.barre nav a { color: #fff; text-decoration: none; }
+.barre nav a:hover { color: var(--accent); }
+.actions { display: flex; align-items: center; gap: 1.2rem; margin-left: auto; }
+.devise { position: relative; }
+.devise button { display: flex; align-items: center; gap: .5rem; background: none; border: 0; color: inherit; font-weight: 600; }
+.devise ul { position: absolute; right: 0; top: calc(100% + .6rem); z-index: 5; min-width: 170px; margin: 0; padding: .4rem; list-style: none; background: #fff; color: var(--noir); border-radius: 10px; box-shadow: 0 12px 30px #0004; }
+.devise li button { width: 100%; padding: .55rem; }
+.devise li button:hover { background: var(--gris); }
+.drapeau { width: 24px; height: 16px; border-radius: 3px; flex-shrink: 0; }
+
+.hero { padding: 5rem 5vw 3rem; color: #fff; background: linear-gradient(90deg, #000c, #0004), url("/cars/hero.jpg") center / cover, #222; }
+.hero > p { font-size: 1.25rem; margin: 0 0 2rem; }
+.recherche { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; padding: 1.5rem; background: #fff; color: var(--noir); border-radius: 16px; }
+.recherche label { display: grid; gap: .35rem; font-size: .9rem; font-weight: 600; }
+.recherche .large { flex: 1 1 240px; }
+.recherche input, .recherche select, .modal input { height: 48px; min-width: 0; padding: 0 .8rem; border: 1px solid var(--bord); border-radius: 10px; background: #fff; color: var(--noir); }
+.duo { display: flex; gap: .3rem; }
+.recherche .btn { height: 48px; padding-block: 0; }
+.options { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; width: 100%; }
+.recherche .age { display: flex; align-items: center; gap: .6rem; }
+.recherche .age select { height: 36px; }
+.message { width: 100%; margin: 0; font-weight: 600; }
+
+.section { padding: 4rem 5vw; }
+.flotte { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.5rem; }
+.voiture p { margin: .15rem 0; color: #5d6168; }
+.voiture .tarif strong { font-size: 1.5rem; color: var(--noir); }
+/* Effet de profondeur 3D sur la photo */
+.scene { perspective: 700px; height: 180px; margin-bottom: 1rem; display: grid; place-items: center; background: radial-gradient(ellipse 45% 9% at 50% 85%, #0003, transparent), var(--gris); border-radius: 14px; }
+.scene img { width: 92%; height: 160px; object-fit: contain; transition: transform .4s; }
+.voiture:hover img { transform: rotateY(-10deg) translateZ(50px); }
+.photo-vide { font-size: .85rem; color: #6b7078; padding: 1rem; text-align: center; }
+
+.sombre { background: #1b1b1b; color: #fff; }
+.intro { max-width: 70ch; line-height: 1.6; }
+.simulateur { display: block; max-width: 640px; margin: 2rem 0; }
+.simulateur input { display: block; width: 100%; margin-top: .8rem; accent-color: var(--accent); }
+.paliers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+.palier { padding: 1.5rem; border-radius: 14px; border: 2px solid transparent; background: linear-gradient(150deg, color-mix(in srgb, var(--c) 28%, #27282a), #27282a 60%); }
+.palier.actif { border-color: var(--c); }
+.palier h3 { color: var(--c); font-size: 1.5rem; }
+.palier ul { padding-left: 1.1rem; line-height: 1.9; }
+
+.raisons { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2rem; }
+.raisons div { border-top: 3px solid var(--accent); padding-top: 1rem; }
+.raisons p { color: #5d6168; line-height: 1.6; }
+.home footer { padding: 2rem 5vw; background: #000; color: #fff; }
+
+.voile { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; background: #000a; }
+.modal { position: relative; width: min(420px, 100%); max-height: 100%; overflow: auto; padding: 2.5rem 2rem 2rem; background: #fff; border-radius: 16px; text-align: center; }
+.modal form { display: grid; gap: .8rem; }
+.fermer { position: absolute; top: .6rem; right: .9rem; border: 0; background: none; font-size: 1.8rem; }
+
+@media (max-width: 700px) {
+  .barre nav { order: 3; width: 100%; }
+  .actions { gap: .8rem; }
+  .recherche > label, .recherche > .btn { width: 100%; }
+  .recherche .large { flex-basis: auto; }
+  .duo input { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene img { transition: none; }
+  .voiture:hover img { transform: none; }
+}
+
+/* Supprime le cadre blanc ajouté par le modèle Vite (index.css) */
+html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+#root { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; text-align: left !important; display: block !important; }
+.home h1, .home h2, .home h3, .apropos h1, .apropos h2, .apropos h3 { color: inherit; letter-spacing: normal; }
+
+/* Logo entièrement jaune */
+.home .logo { color: #e1ad01; }
+.home .logo svg path { fill: #e1ad01; }
+.home .btn { background: #e1ad01; color: #141414; }
