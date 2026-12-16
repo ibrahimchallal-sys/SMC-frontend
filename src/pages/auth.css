@@ -1,0 +1,1128 @@
+/* ============================================================
+   Pages d'authentification : /connexion et /inscription
+   Palette SMC CAR uniquement (noir, charbon, rouge, clair)
+   ============================================================ */
+.auth-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--rouge) 9%, transparent), transparent 30rem),
+    radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--charbon) 7%, transparent), transparent 28rem),
+    var(--clair);
+}
+
+.auth-main {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  max-width: var(--largeur);
+  margin: 0 auto;
+  padding: clamp(1.2rem, 3vw, 2.4rem) 5vw clamp(2.6rem, 5vw, 4.2rem);
+}
+
+.auth-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  gap: clamp(1rem, 2.4vw, 2rem);
+  align-items: stretch;
+  width: 100%;
+}
+
+/* ---------- Panneau visuel (Lottie) ---------- */
+.auth-visual {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.4rem;
+  padding: clamp(1.6rem, 3.4vw, 2.8rem);
+  border-radius: 26px;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--clair);
+  background: linear-gradient(150deg, var(--noir) 32%, color-mix(in srgb, var(--charbon) 88%, var(--noir)) 100%);
+  box-shadow: 0 30px 70px -40px color-mix(in srgb, var(--noir) 75%, transparent);
+}
+
+.auth-visual::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--clair) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--clair) 5%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 85% 85% at 60% 40%, var(--noir), transparent 78%);
+  animation: drift 28s linear infinite;
+}
+
+.auth-visual-glow {
+  position: absolute;
+  z-index: -1;
+  top: -12rem;
+  right: -10rem;
+  width: 34rem;
+  height: 34rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rouge) 60%, transparent), transparent 65%);
+  filter: blur(28px);
+  animation: floatGlow 9s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.auth-visual-glow::after {
+  content: "";
+  position: absolute;
+  left: -22rem;
+  top: 26rem;
+  width: 20rem;
+  height: 20rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rouge) 36%, transparent), transparent 68%);
+}
+
+.auth-visual-tete h2 {
+  max-width: 15ch;
+  margin-top: 0.75rem;
+  font-size: clamp(2.1rem, 4vw, 3.3rem);
+  line-height: 0.98;
+  text-transform: uppercase;
+  animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-visual-tete h2 em {
+  font-style: normal;
+  color: var(--rouge);
+}
+
+.auth-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--rouge);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.auth-visual-tete .auth-eyebrow {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-lottie-cadre {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: clamp(0.7rem, 1.8vw, 1.3rem) clamp(0.5rem, 1.6vw, 1.1rem) clamp(0.9rem, 2vw, 1.5rem);
+  border-radius: 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 100%, color-mix(in srgb, var(--rouge) 20%, transparent), transparent 70%),
+    var(--clair);
+  box-shadow:
+    0 26px 50px -26px color-mix(in srgb, var(--noir) 85%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--noir) 8%, transparent);
+  animation: rise 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.lottie-voiture {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 460px;
+  aspect-ratio: 750 / 476;
+}
+
+.auth-points {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-points li {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.96rem;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--clair) 88%, transparent);
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 200ms);
+}
+
+.auth-points li svg {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  padding: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rouge) 24%, transparent);
+  color: var(--rouge);
+}
+
+.auth-visual-note {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.95rem;
+  border-top: 1px solid color-mix(in srgb, var(--clair) 12%, transparent);
+  color: color-mix(in srgb, var(--clair) 62%, transparent);
+  font-size: 0.84rem;
+}
+
+.auth-visual-note svg {
+  flex-shrink: 0;
+  color: var(--rouge);
+}
+
+/* ---------- Panneau formulaire ---------- */
+.auth-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1.4rem, 3.2vw, 2.6rem);
+  border-radius: 26px;
+  border: 1px solid color-mix(in srgb, var(--charbon) 16%, transparent);
+  background: var(--clair);
+  box-shadow:
+    0 30px 70px -44px color-mix(in srgb, var(--noir) 60%, transparent),
+    inset 0 5px 0 0 var(--rouge);
+}
+
+.auth-entete {
+  display: grid;
+  gap: 0.65rem;
+  justify-items: start;
+}
+
+.auth-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+  background: var(--noir);
+  color: var(--clair);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+
+.auth-badge svg {
+  color: var(--rouge);
+  flex-shrink: 0;
+}
+
+.auth-entete h1 {
+  font-size: clamp(2.2rem, 4vw, 3.2rem);
+  line-height: 0.96;
+  text-transform: uppercase;
+  color: var(--noir);
+}
+
+.auth-entete h1 em {
+  font-style: normal;
+  color: var(--rouge);
+}
+
+.auth-entete > p {
+  max-width: 46ch;
+  color: var(--charbon);
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.auth-form {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.15rem;
+}
+
+.auth-step {
+  display: grid;
+  gap: 0.9rem;
+  animation: stepIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes stepIn {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.auth-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.9rem;
+}
+
+/* ---------- Champs ---------- */
+.champ {
+  display: grid;
+  gap: 0.32rem;
+  min-width: 0;
+}
+
+.champ-boite {
+  position: relative;
+}
+
+.champ-boite > input,
+.champ-boite > select {
+  width: 100%;
+  height: 56px;
+  margin: 0;
+  padding: 1.3rem 1rem 0.3rem 2.85rem;
+  border: 1.5px solid color-mix(in srgb, var(--charbon) 26%, transparent);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--noir) 3%, var(--clair));
+  color: var(--noir);
+  font-size: 0.98rem;
+  font-weight: 500;
+  line-height: 1.3;
+  appearance: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.champ-boite > select {
+  padding-right: 2.5rem;
+  cursor: pointer;
+}
+
+.champ-boite > select option {
+  background: var(--clair);
+  color: var(--noir);
+}
+
+.champ-boite > input:focus,
+.champ-boite > select:focus {
+  outline: none;
+  border-color: var(--rouge);
+  background: var(--clair);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--rouge) 16%, transparent);
+}
+
+.champ-boite > input:-webkit-autofill,
+.champ-boite > input:-webkit-autofill:hover,
+.champ-boite > input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--noir);
+  -webkit-box-shadow: 0 0 0 1000px var(--clair) inset;
+  caret-color: var(--noir);
+  transition: background-color 9999s ease-out;
+}
+
+.champ-icone {
+  position: absolute;
+  top: 50%;
+  left: 0.95rem;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  color: color-mix(in srgb, var(--charbon) 78%, transparent);
+  pointer-events: none;
+  transition: color 0.2s ease;
+}
+
+.champ-boite:focus-within .champ-icone {
+  color: var(--rouge);
+}
+
+.champ-boite > label {
+  position: absolute;
+  top: 50%;
+  left: 2.85rem;
+  max-width: calc(100% - 5.4rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  color: color-mix(in srgb, var(--charbon) 82%, transparent);
+  font-size: 0.96rem;
+  font-weight: 500;
+  line-height: 1.2;
+  pointer-events: none;
+  transition:
+    top 0.18s ease,
+    transform 0.18s ease,
+    font-size 0.18s ease,
+    color 0.18s ease,
+    letter-spacing 0.18s ease;
+}
+
+.champ-boite > input:focus ~ label,
+.champ-boite > input:not(:placeholder-shown) ~ label,
+.champ.rempli .champ-boite > label {
+  top: 0.58rem;
+  transform: none;
+  color: var(--rouge);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.champ-chevron {
+  position: absolute;
+  top: 50%;
+  right: 0.95rem;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  color: var(--charbon);
+  pointer-events: none;
+}
+
+.champ-extra {
+  position: absolute;
+  top: 50%;
+  right: 0.45rem;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--charbon);
+  transform: translateY(-50%);
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.champ-extra:hover {
+  color: var(--rouge);
+  background: color-mix(in srgb, var(--rouge) 10%, transparent);
+}
+
+.champ:has(.champ-extra) .champ-boite > input {
+  padding-right: 3rem;
+}
+
+.champ:has(.champ-extra) .champ-boite > label {
+  max-width: calc(100% - 6.2rem);
+}
+
+.champ.a-erreur .champ-boite > input,
+.champ.a-erreur .champ-boite > select {
+  border-color: var(--rouge);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rouge) 12%, transparent);
+}
+
+.champ-erreur {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+  padding-left: 0.15rem;
+  color: var(--rouge);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+  animation: rise 0.3s ease both;
+}
+
+.champ-ok {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: -0.35rem;
+  color: var(--charbon);
+  font-size: 0.82rem;
+  font-weight: 600;
+  animation: rise 0.3s ease both;
+}
+
+.champ-ok svg {
+  color: var(--rouge);
+  flex-shrink: 0;
+}
+
+/* ---------- Options de connexion ---------- */
+.auth-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  flex-wrap: wrap;
+  margin-top: -0.15rem;
+}
+
+.interrupteur {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--charbon);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.interrupteur input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.interrupteur-piste {
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 23px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--charbon) 28%, transparent);
+  transition: background-color 0.2s ease;
+}
+
+.interrupteur-piste::after {
+  content: "";
+  position: absolute;
+  top: 2.5px;
+  left: 2.5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--clair);
+  box-shadow: 0 2px 5px color-mix(in srgb, var(--noir) 30%, transparent);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.interrupteur input:checked + .interrupteur-piste {
+  background: var(--rouge);
+}
+
+.interrupteur input:checked + .interrupteur-piste::after {
+  transform: translateX(17px);
+}
+
+.interrupteur input:focus-visible + .interrupteur-piste {
+  outline: 3px solid var(--rouge);
+  outline-offset: 3px;
+}
+
+.auth-lien {
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  color: var(--rouge);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+}
+
+.auth-lien:hover {
+  color: color-mix(in srgb, var(--rouge) 80%, var(--noir));
+  text-decoration-color: currentColor;
+}
+
+/* ---------- Séquence « prêt à démarrer » (connexion) ---------- */
+.auth-sequence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--charbon) 7%, transparent);
+}
+
+.auth-sequence span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  color: color-mix(in srgb, var(--charbon) 68%, transparent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: color 0.25s ease;
+}
+
+.auth-sequence i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--charbon) 30%, transparent);
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.auth-sequence span.ok {
+  color: var(--noir);
+}
+
+.auth-sequence span.ok i {
+  background: var(--rouge);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rouge) 22%, transparent);
+}
+
+/* ---------- Jauge de mot de passe (inscription) ---------- */
+.jauge {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: -0.2rem;
+}
+
+.jauge-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  color: color-mix(in srgb, var(--charbon) 82%, transparent);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.jauge-tete strong {
+  color: var(--charbon);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  transition: color 0.2s ease;
+}
+
+.jauge--1 .jauge-tete strong,
+.jauge--2 .jauge-tete strong {
+  color: var(--rouge);
+}
+
+.jauge--3 .jauge-tete strong,
+.jauge--4 .jauge-tete strong {
+  color: var(--noir);
+}
+
+.jauge-barres {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.3rem;
+}
+
+.jauge-barres i {
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--charbon) 16%, transparent);
+  transition:
+    background-color 0.3s ease,
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: left center;
+}
+
+.jauge-barres i.plein {
+  background: var(--rouge);
+  transform: scaleY(1.25);
+}
+
+.jauge--4 .jauge-barres i.plein {
+  background: var(--noir);
+}
+
+.jauge-criteres {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem 0.7rem;
+  padding: 0;
+  list-style: none;
+  margin-top: -0.3rem;
+}
+
+.jauge-criteres li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: color-mix(in srgb, var(--charbon) 62%, transparent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  transition: color 0.2s ease;
+}
+
+.jauge-criteres li svg {
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--charbon) 40%, transparent);
+  transition: color 0.2s ease;
+}
+
+.jauge-criteres li.ok {
+  color: var(--noir);
+}
+
+.jauge-criteres li.ok svg {
+  color: var(--rouge);
+}
+
+/* ---------- Cases à cocher ---------- */
+.cgu {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  color: color-mix(in srgb, var(--charbon) 92%, var(--noir));
+  font-size: 0.86rem;
+  line-height: 1.45;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cgu input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.cgu-case {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin-top: 0.05rem;
+  border: 1.5px solid color-mix(in srgb, var(--charbon) 36%, transparent);
+  border-radius: 7px;
+  background: var(--clair);
+  color: transparent;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.cgu input:checked + .cgu-case {
+  border-color: var(--rouge);
+  background: var(--rouge);
+  color: var(--clair);
+  transform: scale(1.06);
+}
+
+.cgu input:focus-visible + .cgu-case {
+  outline: 3px solid var(--rouge);
+  outline-offset: 2px;
+}
+
+.cgu.a-erreur .cgu-case {
+  border-color: var(--rouge);
+}
+
+/* ---------- Boutons & liens du formulaire ---------- */
+.auth-submit {
+  width: 100%;
+  margin-top: 0.15rem;
+  padding: 0.95rem 1.4rem;
+  font-size: 1.02rem;
+}
+
+.auth-double {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.65rem;
+  margin-top: 0.15rem;
+}
+
+.auth-double .btn {
+  padding-inline: 1rem;
+}
+
+.btn.ligne {
+  border: 1.5px solid color-mix(in srgb, var(--charbon) 35%, transparent);
+  background: transparent;
+  color: var(--noir);
+}
+
+.btn.ligne::after {
+  display: none;
+}
+
+.btn.ligne:hover {
+  border-color: var(--noir);
+  background: var(--noir);
+  color: var(--clair);
+  box-shadow: none;
+}
+
+.btn.ligne:hover svg {
+  transform: translateX(-3px);
+}
+
+.auth-bascule {
+  color: var(--charbon);
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.auth-bascule a,
+.auth-bascule button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--rouge);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+}
+
+.auth-bascule a:hover,
+.auth-bascule button:hover {
+  color: color-mix(in srgb, var(--rouge) 80%, var(--noir));
+  text-decoration-color: currentColor;
+}
+
+.auth-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px dashed color-mix(in srgb, var(--charbon) 28%, transparent);
+  border-radius: 12px;
+  color: color-mix(in srgb, var(--charbon) 88%, var(--noir));
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.auth-note svg {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+  color: var(--rouge);
+}
+
+/* ---------- Carte de conducteur en direct (inscription) ---------- */
+.inscr-etapes {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1.1rem 0 0.85rem;
+  padding: 0;
+  list-style: none;
+}
+
+.inscr-etapes li {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.42rem 0.6rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--charbon) 8%, transparent);
+  color: color-mix(in srgb, var(--charbon) 68%, transparent);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.inscr-etapes li span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--charbon) 18%, transparent);
+  color: var(--charbon);
+  font-size: 0.76rem;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.inscr-etapes li.fait {
+  color: var(--noir);
+}
+
+.inscr-etapes li.actif {
+  background: var(--noir);
+  color: var(--clair);
+}
+
+.inscr-etapes li.actif span,
+.inscr-etapes li.fait span {
+  background: var(--rouge);
+  color: var(--clair);
+}
+
+.inscr-carte {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 0.95rem;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(120deg, var(--noir) 45%, color-mix(in srgb, var(--charbon) 92%, var(--noir)) 100%);
+  color: var(--clair);
+  box-shadow: 0 16px 30px -22px color-mix(in srgb, var(--noir) 85%, transparent);
+}
+
+.inscr-carte::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 35%,
+    color-mix(in srgb, var(--clair) 14%, transparent) 50%,
+    transparent 65%
+  );
+  transform: translateX(-130%);
+  animation: carteReflet 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes carteReflet {
+  0%,
+  55% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(130%);
+  }
+}
+
+.inscr-carte-id {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.inscr-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--rouge);
+  color: var(--clair);
+  font-family: var(--heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.inscr-carte-id small {
+  display: block;
+  color: color-mix(in srgb, var(--clair) 55%, transparent);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.inscr-carte-id strong {
+  display: block;
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--heading);
+  font-size: 1.22rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.inscr-carte-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  color: color-mix(in srgb, var(--clair) 76%, transparent);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.inscr-carte-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.inscr-carte-meta .inscr-carte-palier {
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  background: var(--rouge);
+  color: var(--clair);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ---------- Écran de succès ---------- */
+.auth-succes {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  padding: 0.6rem 0;
+  text-align: center;
+  animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-succes-cercle {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: var(--rouge);
+  color: var(--clair);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--rouge) 16%, transparent);
+  animation: succesPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes succesPop {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+.auth-succes h2 {
+  font-size: clamp(2rem, 4vw, 2.6rem);
+  text-transform: uppercase;
+  color: var(--noir);
+}
+
+.auth-succes h2 em {
+  font-style: normal;
+  color: var(--rouge);
+}
+
+.auth-succes > p:not(.auth-eyebrow) {
+  max-width: 44ch;
+  color: var(--charbon);
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.auth-succes strong {
+  color: var(--noir);
+}
+
+.auth-succes-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 0.5rem;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .auth-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Bannière compacte : le formulaire reste visible dès le premier écran */
+  .auth-visual {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: center;
+    gap: 0.7rem 1rem;
+    padding: clamp(1rem, 3vw, 1.4rem) clamp(1rem, 3.5vw, 1.7rem);
+  }
+
+  .auth-visual-tete {
+    grid-column: 1;
+  }
+
+  .auth-visual-tete .auth-eyebrow {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+  }
+
+  .auth-visual-tete h2 {
+    max-width: 16ch;
+    margin-top: 0.45rem;
+    font-size: clamp(1.5rem, 4.6vw, 2.1rem);
+  }
+
+  .auth-lottie-cadre {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    padding: 0.5rem;
+    border-radius: 16px;
+  }
+
+  .auth-points {
+    display: none;
+  }
+
+  .auth-visual-note {
+    grid-column: 1;
+    padding-top: 0;
+    border-top: 0;
+    font-size: 0.78rem;
+  }
+
+  .auth-panel {
+    padding: clamp(1.3rem, 4vw, 2.2rem);
+  }
+}
+
+@media (max-width: 560px) {
+  .auth-main {
+    padding: 1rem 4vw 2.4rem;
+  }
+
+  .auth-visual,
+  .auth-panel {
+    border-radius: 20px;
+  }
+
+  .jauge-criteres {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-double {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-double .btn.ligne {
+    order: 2;
+  }
+
+  .inscr-carte-id strong {
+    max-width: 16ch;
+  }
+}

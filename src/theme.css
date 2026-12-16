@@ -1,0 +1,915 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap");
+
+/* ============================================================
+   Palette SMC CAR — uniquement ces 4 couleurs (+ transparences)
+   ============================================================ */
+:root {
+  --noir: #000000;
+  --charbon: #3e3636;
+  --rouge: #d72323;
+  --clair: #f5eded;
+
+  --heading: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --texte: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --largeur: 1240px;
+  --rayon: 18px;
+  --ombre: 0 18px 40px -18px color-mix(in srgb, var(--noir) 35%, transparent);
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  font-family: var(--texte);
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--noir);
+  background: var(--clair);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100svh;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--heading);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: 0.005em;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+ul,
+ol {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--rouge);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--rouge);
+  color: var(--clair);
+}
+
+/* ============================================================
+   Boutons
+   ============================================================ */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.85rem 1.6rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--rouge);
+  color: var(--clair);
+  font-family: var(--texte);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.25s ease,
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    110deg,
+    transparent 25%,
+    color-mix(in srgb, var(--clair) 32%, transparent) 50%,
+    transparent 75%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.6s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--rouge) 84%, var(--noir));
+  box-shadow: 0 12px 26px -8px color-mix(in srgb, var(--rouge) 65%, transparent);
+}
+
+.btn:hover::after {
+  transform: translateX(130%);
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.btn svg {
+  transition: transform 0.25s ease;
+}
+
+.btn:hover svg {
+  transform: translateX(4px);
+}
+
+.btn.petit {
+  padding: 0.6rem 1.05rem;
+  font-size: 0.94rem;
+  border-radius: 10px;
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--clair);
+  border: 1.5px solid color-mix(in srgb, var(--clair) 35%, transparent);
+}
+
+.btn.ghost:hover {
+  background: color-mix(in srgb, var(--rouge) 18%, transparent);
+  border-color: var(--rouge);
+  box-shadow: none;
+}
+
+.btn.fonce {
+  background: var(--noir);
+  color: var(--clair);
+}
+
+.btn.fonce:hover {
+  background: var(--charbon);
+  box-shadow: 0 12px 26px -10px color-mix(in srgb, var(--noir) 60%, transparent);
+}
+
+.lien {
+  background: none;
+  border: 0;
+  padding: 0.35rem 0;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* ============================================================
+   Logo (image dans public/Logo.png, recadrée dans une pastille claire)
+   ============================================================ */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-shrink: 0;
+  text-decoration: none;
+  color: var(--clair);
+}
+
+.logo-chip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 52px;
+  border-radius: 13px;
+  background: var(--clair);
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--clair) 25%, transparent),
+    0 6px 18px -8px color-mix(in srgb, var(--noir) 70%, transparent);
+  transition:
+    transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.3s ease;
+}
+
+.logo-chip img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 142px;
+  height: auto;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  user-select: none;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.logo-chip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    color-mix(in srgb, var(--rouge) 35%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.75s ease;
+  pointer-events: none;
+}
+
+.logo:hover .logo-chip {
+  transform: translateY(-2px) rotate(-2deg);
+  box-shadow:
+    0 0 0 2px var(--rouge),
+    0 10px 24px -8px color-mix(in srgb, var(--rouge) 70%, transparent);
+}
+
+.logo:hover .logo-chip img {
+  transform: translate(-50%, -50%) scale(1.07);
+}
+
+.logo:hover .logo-chip::after {
+  transform: translateX(130%);
+}
+
+.logo-repli {
+  font-family: var(--heading);
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: 0.03em;
+  color: var(--noir);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.logo-repli b {
+  color: var(--rouge);
+}
+
+.logo--compact .logo-chip {
+  width: 92px;
+  height: 44px;
+  border-radius: 11px;
+}
+
+.logo--compact .logo-chip img {
+  width: 118px;
+}
+
+/* ============================================================
+   En-tête
+   ============================================================ */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: color-mix(in srgb, var(--noir) 90%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--clair);
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.site-header.scrolled {
+  background: color-mix(in srgb, var(--noir) 96%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--rouge) 60%, transparent);
+  box-shadow: 0 14px 34px -18px color-mix(in srgb, var(--noir) 80%, transparent);
+}
+
+.header-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem 2rem;
+  max-width: var(--largeur);
+  margin: 0 auto;
+  padding: 0.65rem 5vw;
+}
+
+.header-collapse {
+  display: contents;
+}
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.site-nav a {
+  position: relative;
+  padding: 0.55rem 0.9rem;
+  border-radius: 9px;
+  color: color-mix(in srgb, var(--clair) 76%, transparent);
+  font-weight: 600;
+  font-size: 0.98rem;
+  text-decoration: none;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.site-nav a::after {
+  content: "";
+  position: absolute;
+  left: 0.9rem;
+  right: 0.9rem;
+  bottom: 0.22rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--rouge);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.site-nav a:hover {
+  color: var(--clair);
+}
+
+.site-nav a:hover::after,
+.site-nav a.active::after {
+  transform: scaleX(1);
+}
+
+.site-nav a.active {
+  color: var(--clair);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-left: auto;
+}
+
+.header-lien {
+  padding: 0.35rem 0;
+  color: var(--clair);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.header-lien:hover {
+  color: var(--rouge);
+}
+
+.nav-toggle {
+  display: none;
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--clair) 22%, transparent);
+  border-radius: 11px;
+  background: transparent;
+  color: var(--clair);
+  place-items: center;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.nav-toggle:hover {
+  border-color: var(--rouge);
+  background: color-mix(in srgb, var(--rouge) 16%, transparent);
+}
+
+.nav-toggle span {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 0.3s ease, background-color 0.2s ease;
+}
+
+.nav-toggle span::before,
+.nav-toggle span::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 0.3s ease, top 0.3s ease;
+}
+
+.nav-toggle span::before {
+  top: -6px;
+}
+
+.nav-toggle span::after {
+  top: 6px;
+}
+
+.site-header.open .nav-toggle span {
+  background: transparent;
+}
+
+.site-header.open .nav-toggle span::before {
+  top: 0;
+  transform: rotate(45deg);
+}
+
+.site-header.open .nav-toggle span::after {
+  top: 0;
+  transform: rotate(-45deg);
+}
+
+@media (max-width: 900px) {
+  .nav-toggle {
+    display: grid;
+    flex-shrink: 0;
+  }
+
+  .header-collapse {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: grid;
+    gap: 0.7rem;
+    padding: 0.5rem 5vw 1.15rem;
+    background: var(--noir);
+    border-bottom: 1px solid color-mix(in srgb, var(--rouge) 60%, transparent);
+    box-shadow: 0 24px 40px -20px color-mix(in srgb, var(--noir) 90%, transparent);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+    transition:
+      opacity 0.25s ease,
+      transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0.25s;
+  }
+
+  .header-collapse.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+
+  .site-nav {
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  .site-nav a {
+    padding: 0.8rem 1rem;
+    font-size: 1.05rem;
+  }
+
+  .site-nav a::after {
+    left: 1rem;
+    right: auto;
+    bottom: 0.5rem;
+    width: 26px;
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
+    margin-left: 0;
+    padding: 0 0.2rem;
+  }
+}
+
+/* ============================================================
+   Pied de page
+   ============================================================ */
+.site-footer {
+  margin-top: auto;
+  background: var(--noir);
+  color: color-mix(in srgb, var(--clair) 68%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--rouge) 45%, transparent);
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem 2rem;
+  max-width: var(--largeur);
+  margin: 0 auto;
+  padding: 2.1rem 5vw;
+}
+
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.footer-brand p {
+  max-width: 34ch;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.footer-liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+}
+
+.footer-liens a {
+  color: color-mix(in srgb, var(--clair) 82%, transparent);
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer-liens a:hover {
+  color: var(--rouge);
+}
+
+.footer-bas {
+  border-top: 1px solid color-mix(in srgb, var(--clair) 12%, transparent);
+  padding: 0.9rem 5vw;
+  text-align: center;
+  font-size: 0.86rem;
+  color: color-mix(in srgb, var(--clair) 52%, transparent);
+}
+
+/* ============================================================
+   Transitions de page & apparitions au scroll
+   ============================================================ */
+/* Fondu uniquement (pas de transform) pour ne pas casser position: fixed / sticky */
+@keyframes pageIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.page-enter {
+  animation: pageIn 0.45s ease both;
+}
+
+.page-chargement {
+  display: grid;
+  place-items: center;
+  gap: 0.9rem;
+  min-height: 72svh;
+  color: var(--charbon);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.page-chargement::before {
+  content: "";
+  width: 42px;
+  height: 42px;
+  border: 4px solid color-mix(in srgb, var(--charbon) 18%, transparent);
+  border-top-color: var(--rouge);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 0.65s ease,
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--d, 0ms);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes floatGlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translate3d(4%, -6%, 0) scale(1.15);
+    opacity: 1;
+  }
+}
+
+@keyframes drift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 300px 160px;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ============================================================
+   Carte voiture (utilisée sur l'accueil et /voitures)
+   ============================================================ */
+.car-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--clair);
+  border: 1px solid color-mix(in srgb, var(--charbon) 18%, transparent);
+  border-radius: var(--rayon);
+  overflow: hidden;
+  box-shadow: 0 10px 28px -22px color-mix(in srgb, var(--noir) 55%, transparent);
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s ease,
+    border-color 0.3s ease;
+}
+
+.car-card:hover {
+  transform: translateY(-6px);
+  border-color: var(--rouge);
+  box-shadow:
+    0 26px 46px -24px color-mix(in srgb, var(--noir) 55%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--rouge) 14%, transparent);
+}
+
+.car-media {
+  position: relative;
+  display: block;
+  height: 190px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 38% at 50% 100%, color-mix(in srgb, var(--rouge) 45%, transparent), transparent 70%),
+    linear-gradient(145deg, var(--charbon), var(--noir));
+}
+
+.car-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.car-card:hover .car-media img {
+  transform: scale(1.08);
+}
+
+.car-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--noir) 72%, transparent), transparent 45%);
+  pointer-events: none;
+}
+
+.car-fallback {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  height: 100%;
+  padding: 1rem;
+  text-align: center;
+  color: color-mix(in srgb, var(--clair) 70%, transparent);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.car-fallback svg {
+  width: 52px;
+  height: 52px;
+  color: var(--rouge);
+  opacity: 0.9;
+}
+
+.etat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.etat::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.etat-disponible {
+  background: color-mix(in srgb, var(--clair) 92%, transparent);
+  color: color-mix(in srgb, var(--charbon) 88%, var(--noir));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--charbon) 30%, transparent);
+}
+
+.etat-disponible::before {
+  background: var(--rouge);
+}
+
+.etat-loue {
+  background: var(--rouge);
+  color: var(--clair);
+}
+
+.etat-maintenance {
+  background: color-mix(in srgb, var(--noir) 82%, transparent);
+  color: var(--clair);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--clair) 35%, transparent);
+}
+
+.car-media .etat {
+  position: absolute;
+  top: 0.85rem;
+  left: 0.85rem;
+  z-index: 2;
+}
+
+.car-plate {
+  position: absolute;
+  right: 0.85rem;
+  bottom: 0.8rem;
+  z-index: 2;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--noir) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--clair) 28%, transparent);
+  color: var(--clair);
+  font-family: var(--heading);
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+}
+
+.car-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0.55rem;
+  padding: 1.15rem 1.2rem 1.25rem;
+}
+
+.car-cat {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rouge);
+}
+
+.car-body h3 {
+  font-size: 1.55rem;
+  color: var(--noir);
+}
+
+.car-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0;
+  list-style: none;
+}
+
+.car-specs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.24rem 0.6rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--charbon) 9%, transparent);
+  color: var(--charbon);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.car-specs svg {
+  width: 14px;
+  height: 14px;
+  color: var(--rouge);
+  flex-shrink: 0;
+}
+
+.car-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding-top: 0.85rem;
+  border-top: 1px dashed color-mix(in srgb, var(--charbon) 24%, transparent);
+}
+
+.car-price {
+  color: var(--charbon);
+  font-size: 0.86rem;
+  line-height: 1.2;
+}
+
+.car-price strong {
+  display: block;
+  font-family: var(--heading);
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: var(--noir);
+  letter-spacing: 0.01em;
+}
+
+.car-extra {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.82rem;
+  color: var(--charbon);
+}
+
+/* ============================================================
+   Mouvement réduit
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

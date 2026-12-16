@@ -1,43 +1,406 @@
-@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600&display=swap");
+/* ============================================================
+   Page À propos
+   ============================================================ */
+.apropos {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  font-family: var(--texte);
+  line-height: 1.65;
+  color: var(--noir);
+  background:
+    radial-gradient(circle at 100% 55%, color-mix(in srgb, var(--rouge) 6%, transparent), transparent 30rem),
+    var(--clair);
+}
 
-.apropos { font-family: Barlow, system-ui, sans-serif; color: #141414; background: #fff; line-height: 1.6; }
-.apropos * { box-sizing: border-box; }
-.apropos h1, .apropos h2, .ap-logo, .ap-calcul output { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 800; line-height: 1.1; }
-.apropos h1 { font-size: clamp(2.4rem, 6vw, 4.2rem); max-width: 18ch; margin: 0 0 1rem; }
-.apropos h2 { font-size: clamp(2rem, 4vw, 2.8rem); margin: 0 0 1.5rem; }
-.apropos h3 { margin: 0 0 .4rem; font-size: 1.15rem; }
-.apropos :focus-visible { outline: 3px solid #e1ad01; outline-offset: 2px; }
+.apropos > section {
+  width: 100%;
+}
 
-.ap-barre { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 5vw; background: #000; border-top: 5px solid #e1ad01; }
-.ap-barre a { color: #fff; text-decoration: none; }
-.ap-barre .ap-logo { font-size: 1.7rem; }
-.ap-logo b { color: #e1ad01; }
+/* ---------- Hero ---------- */
+.ap-hero {
+  position: relative;
+  overflow: hidden;
+  color: var(--clair);
+  background: linear-gradient(125deg, var(--noir) 32%, color-mix(in srgb, var(--charbon) 86%, var(--noir)) 100%);
+  isolation: isolate;
+}
 
-.ap-hero { padding: 5rem 5vw; background: #141414; color: #fff; }
-.ap-hero p { max-width: 60ch; font-size: 1.2rem; margin: 0; }
-.ap-section { padding: 4rem 5vw; }
-.ap-gris { background: #f3f4f5; }
-.ap-sombre { background: #1b1b1b; color: #fff; }
-.ap-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 2rem; padding: 0; margin: 1.5rem 0; }
-.ap-trait { border-top: 3px solid #e1ad01; padding-top: 1rem; }
-.apropos ol.ap-grille { list-style: none; counter-reset: etape; }
-.ap-grille li { counter-increment: etape; background: #fff; padding: 1.5rem; border-radius: 14px; }
-.ap-grille li::before { content: counter(etape); display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 1rem; border-radius: 50%; background: #e1ad01; color: #141414; font-weight: 600; }
+.ap-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--clair) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--clair) 5%, transparent) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: radial-gradient(ellipse 80% 95% at 75% 35%, var(--noir), transparent 72%);
+  animation: drift 26s linear infinite;
+}
 
-.ap-regles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 3rem; align-items: start; }
-.ap-regles ul { padding-left: 1.2rem; }
-.ap-calcul { display: grid; gap: 1rem; padding: 2rem; border: 1px solid #d9dbde; border-radius: 16px; }
-.ap-calcul label { display: grid; gap: .3rem; font-weight: 600; }
-.ap-calcul input { width: 100%; height: 48px; padding: 0 .8rem; font: inherit; border: 1px solid #d9dbde; border-radius: 10px; }
-.ap-calcul output { font-size: 3rem; color: #8a6a00; }
+.ap-hero-glow {
+  position: absolute;
+  z-index: -1;
+  top: -15rem;
+  right: -8rem;
+  width: 36rem;
+  height: 36rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rouge) 52%, transparent), transparent 65%);
+  filter: blur(32px);
+  animation: floatGlow 10s ease-in-out infinite;
+  pointer-events: none;
+}
 
-.ap-membre { text-align: center; padding: 2rem 1rem; background: #f3f4f5; border-radius: 14px; }
-.ap-membre span { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 1rem; border-radius: 50%; background: #141414; color: #fff; font-size: 1.4rem; font-weight: 600; }
-.ap-tech { color: #5d6168; }
-.ap-pied { padding: 2rem 5vw; background: #000; color: #fff; }
+.ap-hero-inner {
+  max-width: var(--largeur);
+  margin: 0 auto;
+  padding: clamp(3.2rem, 7vw, 5.6rem) 5vw;
+}
 
-/* Supprime le cadre blanc ajouté par le modèle Vite (index.css) */
-html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
-#root { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; text-align: left !important; display: block !important; }
-.home h1, .home h2, .home h3, .apropos h1, .apropos h2, .apropos h3 { color: inherit; letter-spacing: normal; }
-.apropos .ap-barre .ap-logo { color: #e1ad01; }
+.ap-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+  color: var(--rouge);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both 0.05s;
+}
+
+.apropos h1,
+.apropos h2,
+.ap-calcul output {
+  font-family: var(--heading);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: 0.005em;
+}
+
+.apropos h1 {
+  max-width: 20ch;
+  margin: 0 0 1.2rem;
+  font-size: clamp(2.6rem, 6.4vw, 4.9rem);
+  text-transform: uppercase;
+  color: var(--clair);
+  animation: rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both 0.15s;
+}
+
+.apropos h1 em {
+  font-style: normal;
+  color: var(--rouge);
+}
+
+.ap-hero-texte {
+  max-width: 62ch;
+  font-size: 1.14rem;
+  color: color-mix(in srgb, var(--clair) 80%, transparent);
+  animation: rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both 0.3s;
+}
+
+/* ---------- Sections ---------- */
+.ap-section {
+  padding: clamp(3rem, 6vw, 4.8rem) 5vw;
+}
+
+.ap-section > * {
+  max-width: var(--largeur);
+  margin-inline: auto;
+}
+
+.ap-surtitre {
+  margin-bottom: 0.4rem;
+  color: var(--rouge);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.apropos h2 {
+  margin: 0 0 1.6rem;
+  font-size: clamp(2.1rem, 4.4vw, 3.2rem);
+  text-transform: uppercase;
+  color: var(--noir);
+}
+
+.apropos h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.4rem;
+  color: var(--noir);
+}
+
+.ap-intro {
+  max-width: 62ch;
+  margin-bottom: 0.5rem;
+  color: var(--charbon);
+}
+
+.ap-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.3rem;
+  padding: 0;
+  margin-top: 0.5rem;
+}
+
+.ap-trait {
+  position: relative;
+  padding: 1.4rem 1.3rem 1.3rem;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--charbon) 16%, transparent);
+  background: color-mix(in srgb, var(--clair) 65%, transparent);
+  overflow: hidden;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.ap-trait::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--rouge);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ap-trait:hover {
+  border-color: var(--rouge);
+  box-shadow: 0 16px 32px -22px color-mix(in srgb, var(--noir) 45%, transparent);
+}
+
+.ap-trait:hover::before {
+  transform: scaleY(1);
+}
+
+.ap-num {
+  display: inline-block;
+  margin-bottom: 0.55rem;
+  font-family: var(--heading);
+  font-weight: 800;
+  font-size: 1.5rem;
+  color: var(--rouge);
+}
+
+.ap-trait p {
+  color: color-mix(in srgb, var(--charbon) 88%, var(--noir));
+}
+
+/* ---------- Comment ça marche ---------- */
+.ap-gris {
+  background: color-mix(in srgb, var(--charbon) 7%, var(--clair));
+}
+
+.ap-etapes {
+  list-style: none;
+  counter-reset: etape;
+}
+
+.ap-etapes li {
+  position: relative;
+  counter-increment: etape;
+  padding: 1.5rem 1.4rem 1.4rem;
+  border-radius: 16px;
+  background: var(--clair);
+  border: 1px solid color-mix(in srgb, var(--charbon) 16%, transparent);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.ap-etapes li:hover {
+  border-color: var(--rouge);
+  box-shadow: 0 16px 32px -22px color-mix(in srgb, var(--noir) 45%, transparent);
+}
+
+.ap-etapes li::before {
+  content: counter(etape);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 1rem;
+  border-radius: 50%;
+  background: var(--rouge);
+  color: var(--clair);
+  font-family: var(--heading);
+  font-weight: 800;
+  font-size: 1.3rem;
+  box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--rouge) 75%, transparent);
+}
+
+.ap-etapes li p {
+  color: var(--charbon);
+}
+
+/* ---------- Règles ---------- */
+.ap-regles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: start;
+}
+
+.ap-regles > * {
+  margin-inline: 0;
+}
+
+.ap-liste {
+  padding-left: 1.2rem;
+  line-height: 2;
+  color: var(--charbon);
+}
+
+.ap-liste li::marker {
+  color: var(--rouge);
+}
+
+.ap-calcul {
+  display: grid;
+  gap: 1rem;
+  padding: 1.6rem;
+  border-radius: var(--rayon);
+  background: var(--charbon);
+  color: var(--clair);
+  box-shadow: var(--ombre);
+}
+
+.ap-calcul h3 {
+  color: var(--clair);
+}
+
+.ap-calcul label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--clair) 70%, transparent);
+}
+
+.ap-calcul input {
+  width: 100%;
+  height: 48px;
+  padding: 0 0.85rem;
+  border: 1.5px solid color-mix(in srgb, var(--clair) 20%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--noir) 55%, transparent);
+  color: var(--clair);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  transition: border-color 0.2s ease;
+}
+
+.ap-calcul input:focus {
+  outline: none;
+  border-color: var(--rouge);
+}
+
+.ap-calcul output {
+  font-size: clamp(2.4rem, 5vw, 3.2rem);
+  color: var(--rouge);
+  animation: popIn 0.25s ease both;
+}
+
+/* ---------- Rôles ---------- */
+.ap-sombre {
+  position: relative;
+  overflow: hidden;
+  color: var(--clair);
+  background: linear-gradient(130deg, var(--charbon), var(--noir) 72%);
+  isolation: isolate;
+}
+
+.ap-sombre-glow {
+  position: absolute;
+  z-index: -1;
+  right: -10rem;
+  bottom: -15rem;
+  width: 34rem;
+  height: 34rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rouge) 42%, transparent), transparent 66%);
+  filter: blur(30px);
+  animation: floatGlow 11s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.ap-sombre h2 {
+  color: var(--clair);
+}
+
+.ap-sombre .ap-trait {
+  background: color-mix(in srgb, var(--noir) 42%, transparent);
+  border-color: color-mix(in srgb, var(--clair) 14%, transparent);
+}
+
+.ap-sombre .ap-trait:hover {
+  border-color: var(--rouge);
+}
+
+.ap-sombre .ap-trait h3 {
+  color: var(--clair);
+}
+
+.ap-sombre .ap-trait p {
+  color: color-mix(in srgb, var(--clair) 76%, transparent);
+}
+
+/* ---------- Équipe ---------- */
+.ap-membre {
+  padding: 1.8rem 1rem;
+  text-align: center;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--charbon) 16%, transparent);
+  background: color-mix(in srgb, var(--clair) 65%, transparent);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.ap-membre:hover {
+  border-color: var(--rouge);
+  box-shadow: 0 16px 32px -22px color-mix(in srgb, var(--noir) 45%, transparent);
+}
+
+.ap-membre span {
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  background: var(--charbon);
+  color: var(--clair);
+  font-family: var(--heading);
+  font-weight: 800;
+  font-size: 1.6rem;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--rouge) 30%, transparent);
+  transition: background-color 0.3s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+}
+
+.ap-membre:hover span {
+  background: var(--rouge);
+  transform: scale(1.06) rotate(-4deg);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--rouge) 25%, transparent);
+}
+
+.ap-encadrement {
+  margin-top: 1.6rem;
+  color: var(--charbon);
+}
+
+.ap-encadrement strong {
+  color: var(--noir);
+}
+
+.ap-tech {
+  color: color-mix(in srgb, var(--charbon) 72%, transparent);
+  font-size: 0.92rem;
+}

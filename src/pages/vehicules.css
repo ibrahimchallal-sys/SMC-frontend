@@ -1,0 +1,765 @@
+/* ============================================================
+   Pages voitures : /voitures et /voitures/:id
+   ============================================================ */
+.page-voitures {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--rouge) 7%, transparent), transparent 34rem),
+    var(--clair);
+}
+
+.page-voitures main,
+.page-voitures > section {
+  flex: 1;
+}
+
+/* ---------- Hero ---------- */
+.fl-hero {
+  position: relative;
+  overflow: hidden;
+  color: var(--clair);
+  background:
+    linear-gradient(120deg, var(--noir) 35%, color-mix(in srgb, var(--charbon) 88%, var(--noir)) 100%);
+  isolation: isolate;
+}
+
+.fl-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--clair) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--clair) 5%, transparent) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: radial-gradient(ellipse 80% 90% at 70% 40%, var(--noir), transparent 75%);
+  animation: drift 26s linear infinite;
+}
+
+.fl-hero-glow {
+  position: absolute;
+  z-index: -1;
+  top: -14rem;
+  right: -8rem;
+  width: 36rem;
+  height: 36rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rouge) 58%, transparent), transparent 65%);
+  filter: blur(30px);
+  animation: floatGlow 9s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.fl-hero-glow::after {
+  content: "";
+  position: absolute;
+  left: -26rem;
+  top: 20rem;
+  width: 22rem;
+  height: 22rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rouge) 34%, transparent), transparent 68%);
+}
+
+.fl-hero-inner {
+  max-width: var(--largeur);
+  margin: 0 auto;
+  padding: clamp(3.2rem, 7vw, 5.6rem) 5vw clamp(3rem, 6vw, 4.8rem);
+}
+
+.fl-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+  color: var(--rouge);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.fl-eyebrow svg {
+  flex-shrink: 0;
+}
+
+.fl-hero h1 {
+  max-width: 17ch;
+  font-size: clamp(2.9rem, 7.4vw, 5.6rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.fl-hero h1 span {
+  display: inline-block;
+  animation: rise 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 110ms + 80ms);
+}
+
+.fl-hero h1 em {
+  font-style: normal;
+  color: var(--rouge);
+}
+
+.fl-hero-texte {
+  max-width: 56ch;
+  margin-top: 1.4rem;
+  color: color-mix(in srgb, var(--clair) 78%, transparent);
+  font-size: 1.12rem;
+  line-height: 1.6;
+  animation: rise 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 110ms + 80ms);
+}
+
+.fl-eyebrow[style],
+.fl-hero-texte[style],
+.fl-stats[style] {
+  animation: rise 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 110ms + 80ms);
+}
+
+.fl-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 2.6rem;
+  margin-top: 2.2rem;
+}
+
+.fl-stats div {
+  display: grid;
+  gap: 0.1rem;
+  padding-left: 1rem;
+  border-left: 3px solid var(--rouge);
+}
+
+.fl-stats strong {
+  font-family: var(--heading);
+  font-weight: 800;
+  font-size: 2.1rem;
+  line-height: 1;
+  color: var(--clair);
+}
+
+.fl-stats span {
+  font-size: 0.85rem;
+  color: color-mix(in srgb, var(--clair) 65%, transparent);
+}
+
+/* ---------- Section liste ---------- */
+.fl-section {
+  width: 100%;
+  max-width: var(--largeur);
+  margin: 0 auto;
+  padding: clamp(2rem, 4vw, 3.2rem) 5vw 4rem;
+}
+
+.fl-toolbar {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  padding: 1.25rem;
+  border-radius: var(--rayon);
+  background: var(--charbon);
+  color: var(--clair);
+  box-shadow: var(--ombre);
+}
+
+.fl-search {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  height: 50px;
+  padding: 0 1rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--noir) 55%, transparent);
+  border: 1.5px solid transparent;
+  color: color-mix(in srgb, var(--clair) 70%, transparent);
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.fl-search:focus-within {
+  border-color: var(--rouge);
+  background: color-mix(in srgb, var(--noir) 78%, transparent);
+}
+
+.fl-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--clair);
+  outline: none;
+  font-size: 1rem;
+}
+
+.fl-search input::placeholder {
+  color: color-mix(in srgb, var(--clair) 48%, transparent);
+}
+
+.fl-search input::-webkit-search-cancel-button {
+  filter: invert(1);
+  cursor: pointer;
+}
+
+.fl-selects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.7rem;
+}
+
+.fl-selects label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--clair) 62%, transparent);
+}
+
+.fl-selects select {
+  height: 44px;
+  padding: 0 0.7rem;
+  border-radius: 10px;
+  border: 1.5px solid color-mix(in srgb, var(--clair) 18%, transparent);
+  background: color-mix(in srgb, var(--noir) 55%, transparent);
+  color: var(--clair);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.fl-selects select:hover,
+.fl-selects select:focus {
+  border-color: var(--rouge);
+}
+
+.fl-selects option {
+  background: var(--charbon);
+  color: var(--clair);
+}
+
+.fl-toolbar-bas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid color-mix(in srgb, var(--clair) 12%, transparent);
+  font-size: 0.95rem;
+  color: color-mix(in srgb, var(--clair) 72%, transparent);
+}
+
+.fl-toolbar-bas strong {
+  color: var(--clair);
+}
+
+.fl-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  border: 1.5px solid color-mix(in srgb, var(--clair) 25%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--clair);
+  font-size: 0.88rem;
+  font-weight: 600;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.fl-reset:hover {
+  border-color: var(--rouge);
+  background: color-mix(in srgb, var(--rouge) 20%, transparent);
+}
+
+.fl-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 1.5rem;
+}
+
+.fl-vide {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  padding: 3.5rem 1.5rem;
+  border: 1.5px dashed color-mix(in srgb, var(--charbon) 32%, transparent);
+  border-radius: var(--rayon);
+  text-align: center;
+  color: var(--charbon);
+}
+
+.fl-vide svg {
+  color: var(--rouge);
+}
+
+.fl-vide h2 {
+  font-size: 2rem;
+  color: var(--noir);
+}
+
+.fl-vide p {
+  max-width: 46ch;
+}
+
+.fl-vide .btn {
+  margin-top: 0.6rem;
+}
+
+/* ============================================================
+   Page détail
+   ============================================================ */
+.vd-conteneur {
+  width: 100%;
+  max-width: var(--largeur);
+  margin: 0 auto;
+  padding: 1.6rem 5vw 4.5rem;
+}
+
+.vd-fil {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--charbon) 72%, transparent);
+}
+
+.vd-fil a {
+  text-decoration: none;
+  color: var(--charbon);
+  transition: color 0.2s ease;
+}
+
+.vd-fil a:hover {
+  color: var(--rouge);
+}
+
+.vd-fil span[aria-current] {
+  color: var(--rouge);
+}
+
+.vd-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: clamp(1.5rem, 4vw, 3rem);
+  align-items: center;
+}
+
+.vd-media {
+  position: relative;
+  height: clamp(280px, 42vw, 460px);
+  border-radius: 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 42% at 50% 100%, color-mix(in srgb, var(--rouge) 48%, transparent), transparent 70%),
+    linear-gradient(145deg, var(--charbon), var(--noir));
+  box-shadow: 0 34px 60px -34px color-mix(in srgb, var(--noir) 65%, transparent);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
+}
+
+.vd-media:hover {
+  transform: perspective(1100px) rotateY(-2.5deg) rotateX(1.2deg) translateY(-4px);
+  box-shadow:
+    0 40px 70px -32px color-mix(in srgb, var(--noir) 65%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--rouge) 26%, transparent);
+}
+
+.vd-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vd-media:hover img {
+  transform: scale(1.06);
+}
+
+.vd-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--noir) 60%, transparent), transparent 40%);
+  pointer-events: none;
+}
+
+.vd-media .etat {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 2;
+}
+
+.vd-media .car-plate {
+  right: 1rem;
+  bottom: 1rem;
+  font-size: 1.05rem;
+  padding: 0.3rem 0.7rem;
+}
+
+.vd-infos h1 {
+  margin: 0.1rem 0 0.35rem;
+  font-size: clamp(2.6rem, 5vw, 4.2rem);
+  line-height: 0.96;
+  text-transform: uppercase;
+  color: var(--noir);
+}
+
+.vd-type {
+  margin-bottom: 1rem;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--charbon);
+}
+
+.vd-description {
+  max-width: 54ch;
+  color: color-mix(in srgb, var(--charbon) 88%, var(--noir));
+  line-height: 1.65;
+}
+
+.vd-prix {
+  margin-top: 1.4rem;
+  padding: 1rem 1.2rem;
+  border-left: 4px solid var(--rouge);
+  border-radius: 0 14px 14px 0;
+  background: color-mix(in srgb, var(--charbon) 8%, transparent);
+}
+
+.vd-prix div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.vd-prix strong {
+  font-family: var(--heading);
+  font-weight: 800;
+  font-size: 2.7rem;
+  line-height: 1;
+  color: var(--noir);
+}
+
+.vd-prix span {
+  font-weight: 600;
+  color: var(--charbon);
+}
+
+.vd-prix p {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+  color: color-mix(in srgb, var(--charbon) 78%, transparent);
+}
+
+.vd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.4rem;
+}
+
+.vd-actions .btn.ghost {
+  color: var(--noir);
+  border-color: color-mix(in srgb, var(--charbon) 38%, transparent);
+}
+
+.vd-actions .btn.ghost:hover {
+  color: var(--clair);
+  background: var(--charbon);
+  border-color: var(--charbon);
+}
+
+.vd-actions .btn:disabled {
+  background: color-mix(in srgb, var(--charbon) 55%, transparent);
+  color: var(--clair);
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.vd-confirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  background: var(--charbon);
+  color: var(--clair);
+  font-size: 0.94rem;
+  line-height: 1.45;
+  animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vd-confirmation svg {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  color: var(--rouge);
+}
+
+.vd-mini {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 1.4rem 0 0;
+}
+
+.vd-mini div {
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--charbon) 18%, transparent);
+}
+
+.vd-mini dt {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rouge);
+}
+
+.vd-mini dd {
+  margin: 0.1rem 0 0;
+  font-family: var(--heading);
+  font-weight: 700;
+  font-size: 1.3rem;
+  color: var(--noir);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vd-bloc {
+  margin-top: clamp(2.6rem, 5vw, 4rem);
+}
+
+.vd-surtitre {
+  margin-bottom: 0.35rem;
+  color: var(--rouge);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.vd-bloc h2 {
+  margin-bottom: 1.3rem;
+  font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+  text-transform: uppercase;
+  color: var(--noir);
+}
+
+.vd-specs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.9rem;
+  margin: 0;
+}
+
+.vd-spec {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem 1.05rem;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--charbon) 16%, transparent);
+  background: color-mix(in srgb, var(--clair) 70%, transparent);
+  transition: border-color 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+}
+
+.vd-spec:hover {
+  transform: translateY(-3px);
+  border-color: var(--rouge);
+  background: var(--clair);
+}
+
+.vd-spec-icone {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--charbon);
+  color: var(--clair);
+  transition: background-color 0.25s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.vd-spec:hover .vd-spec-icone {
+  background: var(--rouge);
+  transform: rotate(-6deg) scale(1.05);
+}
+
+.vd-spec dt {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--charbon) 72%, transparent);
+}
+
+.vd-spec dd {
+  margin: 0;
+  font-family: var(--heading);
+  font-weight: 700;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  color: var(--noir);
+}
+
+.vd-texte {
+  max-width: 72ch;
+  color: color-mix(in srgb, var(--charbon) 88%, var(--noir));
+  line-height: 1.7;
+}
+
+.vd-technique {
+  margin-top: 1.8rem;
+  padding: 1.3rem;
+  border-radius: var(--rayon);
+  background: var(--charbon);
+  color: var(--clair);
+  box-shadow: var(--ombre);
+}
+
+.vd-technique h3 {
+  margin-bottom: 0.9rem;
+  font-size: 1.45rem;
+  text-transform: uppercase;
+  color: var(--clair);
+}
+
+.vd-table-wrap {
+  overflow-x: auto;
+}
+
+.vd-technique table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.vd-technique th,
+.vd-technique td {
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid color-mix(in srgb, var(--clair) 12%, transparent);
+}
+
+.vd-technique thead th {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--clair) 58%, transparent);
+}
+
+.vd-technique tbody th {
+  font-weight: 700;
+  color: var(--clair);
+  white-space: nowrap;
+}
+
+.vd-technique tbody td {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.82rem;
+  color: color-mix(in srgb, var(--clair) 84%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.vd-technique tbody td:last-child {
+  font-family: var(--texte);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--clair) 58%, transparent);
+}
+
+.vd-technique tbody tr {
+  transition: background-color 0.2s ease;
+}
+
+.vd-technique tbody tr:hover {
+  background: color-mix(in srgb, var(--rouge) 16%, transparent);
+}
+
+.vd-technique tbody tr:last-child th,
+.vd-technique tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---------- Véhicule introuvable ---------- */
+.vd-absent {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  flex: 1;
+  padding: clamp(3.5rem, 9vw, 7rem) 5vw;
+  text-align: center;
+}
+
+.vd-absent h1 {
+  font-size: clamp(2.6rem, 6vw, 4.4rem);
+  text-transform: uppercase;
+  color: var(--noir);
+}
+
+.vd-absent p:not(.fl-eyebrow) {
+  max-width: 44ch;
+  color: var(--charbon);
+}
+
+.vd-absent .btn {
+  margin-top: 0.8rem;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 860px) {
+  .vd-top {
+    grid-template-columns: 1fr;
+  }
+
+  .vd-media {
+    height: clamp(230px, 58vw, 360px);
+  }
+}
+
+@media (max-width: 560px) {
+  .fl-toolbar {
+    padding: 1rem;
+  }
+
+  .fl-grille {
+    grid-template-columns: 1fr;
+  }
+
+  .vd-mini {
+    grid-template-columns: 1fr;
+  }
+
+  .vd-actions .btn {
+    width: 100%;
+  }
+}

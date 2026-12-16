@@ -1,14 +1,53 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import Home from "./Home.jsx";
-import APropos from "./apropos";
+import APropos from "./APropos.jsx";
+import Vehicules from "./pages/Vehicules.jsx";
+import VehiculeDetail from "./pages/VehiculeDetail.jsx";
+import NotFound from "./pages/NotFound.jsx";
+import "./pages/vehicules.css";
+import "./pages/auth.css";
+
+// Les pages d'authentification embarquent l'animation Lottie : on les charge à la demande.
+const Connexion = lazy(() => import("./pages/Connexion.jsx"));
+const Inscription = lazy(() => import("./pages/Inscription.jsx"));
+
+function ChargementPage() {
+  return (
+    <div className="page-chargement" role="status">
+      Chargement…
+    </div>
+  );
+}
+
+function Contenu() {
+  const location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [location.pathname]);
+
+  return (
+    <div key={location.pathname} className="page-enter">
+      <Suspense fallback={<ChargementPage />}>
+        <Routes location={location}>
+          <Route path="/" element={<Home />} />
+          <Route path="/voitures" element={<Vehicules />} />
+          <Route path="/voitures/:id" element={<VehiculeDetail />} />
+          <Route path="/a-propos" element={<APropos />} />
+          <Route path="/connexion" element={<Connexion />} />
+          <Route path="/inscription" element={<Inscription />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </div>
+  );
+}
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/a-propos" element={<APropos />} />
-      </Routes>
+      <Contenu />
     </BrowserRouter>
   );
 }
