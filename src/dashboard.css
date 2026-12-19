@@ -17,6 +17,7 @@
   flex-direction: column;
   gap: 2rem;
   height: 100svh;
+  overflow-y: auto;
   padding: 1.5rem 1rem;
   background: var(--noir);
   color: var(--clair);
@@ -32,6 +33,10 @@
 .d-side nav button:hover { background: color-mix(in srgb, var(--clair) 10%, transparent); color: var(--clair); }
 .d-side nav button.actif { background: var(--rouge); color: var(--clair); }
 .d-profil { display: flex; align-items: center; gap: .7rem; margin-top: auto; padding: .8rem; border-radius: 12px; background: color-mix(in srgb, var(--clair) 8%, transparent); }
+.d-bas { display: grid; gap: .6rem; margin-top: auto; }
+.d-bas .d-profil { margin-top: 0; }
+.d-deconnexion { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; padding: .7rem .9rem; border: 1.5px solid color-mix(in srgb, var(--clair) 22%, transparent); border-radius: 11px; background: transparent; color: color-mix(in srgb, var(--clair) 78%, transparent); font-family: var(--texte); font-size: .92rem; font-weight: 600; transition: background-color .2s, border-color .2s, color .2s; }
+.d-deconnexion:hover { background: var(--rouge); border-color: var(--rouge); color: var(--clair); }
 .d-profil span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--rouge); font-weight: 700; }
 .d-profil small { display: block; opacity: .65; }
 

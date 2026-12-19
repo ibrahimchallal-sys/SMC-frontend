@@ -37,6 +37,16 @@ export const RESERVATIONS = [
 
 export const LIBELLES = { enattente: "En attente", confirmee: "Confirmée", encours: "En location", terminee: "Terminée", annulee: "Refusée" };
 
+// Comptes clients créés depuis l'espace employé (rôle toujours « Client »).
+export const CLIENTS_INIT = [
+  { id: "cl-1", nom: "Salma Benjelloun", email: "salma.benjelloun@email.ma", tel: "06 61 23 45 67", statut: "Actif", cree: "2026-02-14" },
+  { id: "cl-2", nom: "Omar Tazi", email: "omar.tazi@email.ma", tel: "06 62 34 56 78", statut: "Actif", cree: "2026-03-22" },
+  { id: "cl-3", nom: "Imane Chraibi", email: "imane.chraibi@email.ma", tel: "06 63 45 67 89", statut: "Actif", cree: "2026-05-09" },
+  { id: "cl-4", nom: "Karim Idrissi", email: "karim.idrissi@email.ma", tel: "06 64 56 78 90", statut: "Actif", cree: "2026-06-18" },
+  { id: "cl-5", nom: "Nadia Alaoui", email: "nadia.alaoui@email.ma", tel: "06 65 67 89 01", statut: "Inactif", cree: "2026-08-30" },
+  { id: "cl-6", nom: "Mehdi Fassi", email: "mehdi.fassi@email.ma", tel: "06 66 78 90 12", statut: "Actif", cree: "2026-10-11" },
+];
+
 // Alertes techniques d'un véhicule : vidange (requise ou proche) + besoins techniques
 export const alertesDe = (v) => {
   const a = [], reste = v.vidange - v.km;

@@ -1,8 +1,11 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Icon } from "./components/Icon.jsx";
 import "./EmployeDashboard.css";
-import { VEHICULES, RESERVATIONS, AUJOURDHUI, LIBELLES, iso, fd, dh, alertesDe, enConflit, evenementsDuJour } from "./donnees";
+import { VEHICULES, RESERVATIONS, CLIENTS_INIT, AUJOURDHUI, LIBELLES, iso, fd, dh, alertesDe, enConflit, evenementsDuJour } from "./donnees";
 
-const TITRES = { accueil: "Vue d’ensemble", reservations: "Réservations", mouvements: "Départs & Retours", calendrier: "Calendrier & Flotte" };
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const TITRES = { accueil: "Vue d’ensemble", reservations: "Réservations", mouvements: "Départs & Retours", calendrier: "Calendrier & Flotte", comptes: "Comptes clients" };
 const CARBURANT = ["1/4", "1/2", "3/4", "Plein"];
 const ICONES = {
   cloche: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
@@ -81,9 +84,84 @@ function FormRetour({ v, x, valider }) {
   );
 }
 
+function FormClient({ initial, clients, enregistrer }) {
+  const [f, setF] = useState(() => ({
+    nom: initial?.nom ?? "",
+    email: initial?.email ?? "",
+    tel: initial?.tel ?? "",
+    statut: initial?.statut ?? "Actif",
+    mdp: "",
+  }));
+  const [erreur, setErreur] = useState("");
+
+  const maj = (e) => {
+    const { name, value } = e.target;
+    setF((x) => ({ ...x, [name]: value }));
+    setErreur("");
+  };
+
+  const soumettre = (e) => {
+    e.preventDefault();
+    const nom = f.nom.trim();
+    const email = f.email.trim().toLowerCase();
+    if (!nom) return setErreur("Le nom complet est obligatoire.");
+    if (!EMAIL_RE.test(email)) return setErreur("Saisissez une adresse e-mail valide.");
+    if (clients.some((c) => c.email.toLowerCase() === email && c.id !== initial?.id)) {
+      return setErreur("Un compte client utilise déjà cette adresse e-mail.");
+    }
+    if (!initial && f.mdp.length < 8) return setErreur("Le mot de passe doit contenir au moins 8 caractères.");
+    if (initial && f.mdp && f.mdp.length < 8) return setErreur("Le nouveau mot de passe doit contenir au moins 8 caractères.");
+    enregistrer({ nom, email, tel: f.tel.trim(), statut: f.statut });
+  };
+
+  return (
+    <form onSubmit={soumettre}>
+      <p className="d-recap">Rôle du compte : <b>Client</b> — l’employé ne peut créer que des comptes clients.</p>
+      <label>
+        Nom complet
+        <input name="nom" value={f.nom} onChange={maj} placeholder="Salma Benjelloun" required />
+      </label>
+      <label>
+        Adresse e-mail
+        <input type="email" name="email" value={f.email} onChange={maj} placeholder="prenom.nom@email.ma" required />
+      </label>
+      <label>
+        Téléphone
+        <input name="tel" value={f.tel} onChange={maj} placeholder="06 61 23 45 67" />
+      </label>
+      <label>
+        {initial ? "Nouveau mot de passe (facultatif)" : "Mot de passe"}
+        <input
+          type="password"
+          name="mdp"
+          value={f.mdp}
+          onChange={maj}
+          placeholder="8 caractères minimum"
+          autoComplete="new-password"
+          required={!initial}
+        />
+      </label>
+      <label>
+        Statut
+        <select name="statut" value={f.statut} onChange={maj}>
+          <option>Actif</option>
+          <option>Inactif</option>
+        </select>
+      </label>
+      {erreur && <p className="d-erreur" role="alert">{erreur}</p>}
+      <div className="d-modal-actions">
+        <button className="btn">{initial ? "Enregistrer les modifications" : "Créer le compte client"}</button>
+      </div>
+    </form>
+  );
+}
+
 export default function EmployeDashboard({ vueInitiale = "accueil" }) {
+  const navigate = useNavigate();
   const [vehicules, setVehicules] = useState(VEHICULES);
   const [resas, setResas] = useState(RESERVATIONS);
+  const [clients, setClients] = useState(() => CLIENTS_INIT.map((c) => ({ ...c, role: "Client" })));
+  const [filtreClient, setFiltreClient] = useState("Tous");
   const [vue, setVue] = useState(vueInitiale);
   const [filtre, setFiltre] = useState("enattente");
   const [onglet, setOnglet] = useState("departs");
@@ -119,6 +197,25 @@ export default function EmployeDashboard({ vueInitiale = "accueil" }) {
     notifier(d.tech ? "Contrat clôturé : alerte technique ajoutée" : "Contrat clôturé");
   };
   const entretenir = (v) => { majVeh(v.id, (z) => ({ ...z, vidange: z.km + 10000, tech: [] })); notifier(`${v.nom} marqué comme entretenu`); };
+  const enregistrerClient = (data) => {
+    if (modale?.client) {
+      setClients((l) => l.map((c) => (c.id === modale.client.id ? { ...c, ...data } : c)));
+      setModale(null);
+      notifier(`Compte client de ${data.nom} mis à jour`);
+    } else {
+      const id = `cl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      setClients((l) => [{ ...data, id, role: "Client", cree: iso(new Date()) }, ...l]);
+      setModale(null);
+      notifier(`Compte client créé pour ${data.nom}`);
+    }
+  };
+  const basculerClient = (c) => {
+    setClients((l) => l.map((x) => (x.id === c.id ? { ...x, statut: x.statut === "Actif" ? "Inactif" : "Actif" } : x)));
+    notifier(`Compte client de ${c.nom} ${c.statut === "Actif" ? "désactivé" : "réactivé"}`);
+  };
+  const clientsFiltres = clients
+    .filter((c) => filtreClient === "Tous" || c.statut === filtreClient)
+    .filter((c) => !recherche || [c.nom, c.email, c.tel].join(" ").toLowerCase().includes(recherche.toLowerCase()));
 
   // ----- Chiffres du jour -----
   const enAttente = resas.filter((x) => x.statut === "enattente");
@@ -308,7 +405,43 @@ export default function EmployeDashboard({ vueInitiale = "accueil" }) {
     );
   };
 
-  const VUES = { accueil, reservations, mouvements, calendrier };
+  // ================= VUE 5 : comptes clients =================
+  const comptes = () => (
+    <>
+      <div className="d-comptes-barre">
+        <div className="d-filtres">
+          {[["Tous", "Tous les comptes"], ["Actif", "Actifs"], ["Inactif", "Inactifs"]].map(([k, l]) => (
+            <button key={k} className={filtreClient === k ? "actif" : ""} onClick={() => setFiltreClient(k)}>
+              {l} ({k === "Tous" ? clients.length : clients.filter((c) => c.statut === k).length})
+            </button>
+          ))}
+        </div>
+        <button className="btn btn-petit" onClick={() => setModale({ type: "client", client: null })}>Créer un compte client</button>
+      </div>
+      <div className="d-liste">
+        {clientsFiltres.map((c) => (
+          <article className="d-resa" key={c.id}>
+            <div className="d-resa-info">
+              <h3>{c.nom}</h3>
+              <p>{c.email}</p>
+              <p>{c.tel || "—"} · Compte créé le {fd(c.cree)}</p>
+            </div>
+            <div className="d-resa-fin">
+              <span className={`d-badge ${c.statut === "Actif" ? "s-confirmee" : "s-enattente"}`}>{c.statut}</span>
+              <span className="d-dispo">Client</span>
+              <div className="d-actions">
+                <button className="btn btn-ligne btn-petit" onClick={() => setModale({ type: "client", client: c })}>Modifier</button>
+                <button className="btn btn-ligne btn-petit" onClick={() => basculerClient(c)}>{c.statut === "Actif" ? "Désactiver" : "Activer"}</button>
+              </div>
+            </div>
+          </article>
+        ))}
+        {!clientsFiltres.length && <p className="d-vide">Aucun compte client ne correspond à cette recherche.</p>}
+      </div>
+    </>
+  );
+
+  const VUES = { accueil, reservations, mouvements, calendrier, comptes };
   const x = modale && resas.find((z) => z.id === modale.id);
 
   return (
@@ -322,7 +455,16 @@ export default function EmployeDashboard({ vueInitiale = "accueil" }) {
             </button>
           ))}
         </nav>
-        <div className="d-profil"><span>SB</span><div><b>Sofia Bennani</b><small>Agent de location</small></div></div>
+        <div className="d-bas">
+          <div className="d-profil"><span>SB</span><div><b>Sofia Bennani</b><small>Agent de location</small></div></div>
+          <button
+            type="button"
+            className="d-deconnexion"
+            onClick={() => { setMenu(false); navigate("/connexion"); }}
+          >
+            <Icon name="logout" width="17" height="17" /> Se déconnecter
+          </button>
+        </div>
       </aside>
 
       <div className="d-main">
@@ -352,6 +494,11 @@ export default function EmployeDashboard({ vueInitiale = "accueil" }) {
       {modale?.type === "refus" && <Modale titre={`Refuser ${x.dossier}`} fermer={() => setModale(null)}><FormRefus valider={(motif) => refuser(x, motif)} /></Modale>}
       {modale?.type === "depart" && <Modale titre={`Fiche de départ · ${veh(x.vehicule).nom}`} fermer={() => setModale(null)}><FormDepart v={veh(x.vehicule)} valider={(km) => partir(x, km)} /></Modale>}
       {modale?.type === "retour" && <Modale titre={`Fiche de retour · ${veh(x.vehicule).nom}`} fermer={() => setModale(null)}><FormRetour v={veh(x.vehicule)} x={x} valider={(d) => revenir(x, d)} /></Modale>}
+      {modale?.type === "client" && (
+        <Modale titre={modale.client ? `Modifier le compte client` : "Créer un compte client"} fermer={() => setModale(null)}>
+          <FormClient initial={modale.client} clients={clients} enregistrer={enregistrerClient} />
+        </Modale>
+      )}
       {toast && <div className="d-toast" role="status">{toast}</div>}
     </div>
   );

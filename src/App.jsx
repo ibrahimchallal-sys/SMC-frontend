@@ -13,6 +13,8 @@ import "./pages/auth.css";
 // Les pages d'authentification embarquent l'animation Lottie : on les charge à la demande.
 const Connexion = lazy(() => import("./pages/Connexion.jsx"));
 const Inscription = lazy(() => import("./pages/Inscription.jsx"));
+// L'espace administrateur embarque Chart.js : chargement différé pour garder le site léger.
+const AdminDashboard = lazy(() => import("./AdminDashboard.jsx"));
 
 function ChargementPage() {
   return (
@@ -39,8 +41,10 @@ function Contenu() {
           <Route path="/a-propos" element={<APropos />} />
           <Route path="/connexion" element={<Connexion />} />
           <Route path="/inscription" element={<Inscription />} />
-          <Route path="/DashbordClient" element={<Dashboard/>} />
+          <Route path="/DashboardClient" element={<Dashboard/>} />
           <Route path="/EmpoleyDashboard" element={<EmployeDashboard/>} />
+          <Route path="/admin" element={<AdminDashboard/>} />
+          <Route path="/DashboardAdmin" element={<AdminDashboard/>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>

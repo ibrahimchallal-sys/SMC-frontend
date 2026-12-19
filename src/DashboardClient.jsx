@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "./dashboard.css";
 
 /* ---------- Données de démonstration (à remplacer par l'API Symfony) ---------- */
@@ -64,6 +64,7 @@ function Photo({ v }) {
 const Badge = ({ s }) => <span className={`d-badge s-${s.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase()}`}>{s}</span>;
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const [onglet, setOnglet] = useState("apercu");
   const [menu, setMenu] = useState(false);
   const [resas, setResas] = useState(RESERVATIONS_INIT);
@@ -294,9 +295,19 @@ export default function Dashboard() {
             <button key={k} className={k === onglet ? "actif" : ""} onClick={() => { setOnglet(k); setMenu(false); }}>{l}</button>
           ))}
         </nav>
-        <div className="d-profil">
-          <span aria-hidden="true">YA</span>
-          <div><strong>Yassine A.</strong><small>Client · Silver</small></div>
+        <div className="d-bas">
+          <div className="d-profil">
+            <span aria-hidden="true">YA</span>
+            <div><strong>Yassine A.</strong><small>Client · Silver</small></div>
+          </div>
+          <button
+            type="button"
+            className="d-deconnexion"
+            onClick={() => { setMenu(false); navigate("/connexion"); }}
+          >
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" /><path d="M15 8l4 4-4 4M19 12H9" /></svg>
+            Se déconnecter
+          </button>
         </div>
       </aside>
 
