@@ -1,0 +1,358 @@
+import { useState } from "react";
+import "./EmployeDashboard.css";
+import { VEHICULES, RESERVATIONS, AUJOURDHUI, LIBELLES, iso, fd, dh, alertesDe, enConflit, evenementsDuJour } from "./donnees";
+
+const TITRES = { accueil: "Vue d’ensemble", reservations: "Réservations", mouvements: "Départs & Retours", calendrier: "Calendrier & Flotte" };
+const CARBURANT = ["1/4", "1/2", "3/4", "Plein"];
+const ICONES = {
+  cloche: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  alerte: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  cle: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+};
+
+function Ico({ n }) {
+  return <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONES[n] }} />;
+}
+
+// Affiche une liste d'alertes techniques (encarts rouges)
+function Alertes({ liste }) {
+  return liste.map((a) => (
+    <p className="d-alerte" key={a.texte}><Ico n={a.type === "vidange" ? "alerte" : "cle"} /> {a.texte}</p>
+  ));
+}
+
+function Modale({ titre, fermer, children }) {
+  return (
+    <div className="d-voile" onClick={fermer}>
+      <div className="d-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+        <button className="d-fermer" onClick={fermer} aria-label="Fermer">×</button>
+        <h2>{titre}</h2>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function FormRefus({ valider }) {
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); valider(new FormData(e.target).get("motif")); }}>
+      <label>Motif du refus<textarea name="motif" rows="3" required placeholder="Ex. : permis non valide, véhicule indisponible…" /></label>
+      <div className="d-modal-actions"><button className="btn">Refuser la demande</button></div>
+    </form>
+  );
+}
+
+function FormDepart({ v, valider }) {
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); valider(Number(new FormData(e.target).get("km"))); }}>
+      <Alertes liste={alertesDe(v)} />
+      <label>Kilométrage actuel<input type="number" name="km" defaultValue={v.km} min="0" required /></label>
+      <label>Niveau de carburant<select name="carburant" defaultValue="Plein">{CARBURANT.map((c) => <option key={c}>{c}</option>)}</select></label>
+      <fieldset className="d-controle">
+        <legend>État du véhicule</legend>
+        {["Carrosserie", "Pneus", "Intérieur", "Papiers"].map((c) => (
+          <label className="d-case" key={c}><input type="checkbox" defaultChecked /> {c} contrôlé</label>
+        ))}
+      </fieldset>
+      <label>Remarques ou rayures existantes<textarea name="remarques" rows="2" /></label>
+      <div className="d-modal-actions"><button className="btn">Valider le départ</button></div>
+    </form>
+  );
+}
+
+function FormRetour({ v, x, valider }) {
+  const [km, setKm] = useState(v.km);
+  return (
+    <form onSubmit={(e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      valider({ km: Number(f.get("km")), frais: Number(f.get("frais")), tech: f.get("tech") === "on", note: f.get("note") });
+    }}>
+      <label>Kilométrage au retour<input type="number" name="km" value={km} min={x.depart.km} onChange={(e) => setKm(e.target.value)} required /></label>
+      <p className="d-recap">Kilomètres parcourus : <b>{Math.max(0, km - x.depart.km)} km</b></p>
+      <label>Niveau de carburant<select name="carburant" defaultValue="Plein">{CARBURANT.map((c) => <option key={c}>{c}</option>)}</select></label>
+      <label>État au retour<select name="etat"><option>Conforme</option><option>Dégâts constatés</option></select></label>
+      <label>Frais supplémentaires (DH)<input type="number" name="frais" defaultValue="0" min="0" /></label>
+      <label className="d-case"><input type="checkbox" name="tech" /> Signaler un besoin technique / vidange à faire</label>
+      <input name="note" placeholder="Précisez le besoin (facultatif)" />
+      <div className="d-modal-actions"><button className="btn">Valider le retour</button></div>
+    </form>
+  );
+}
+
+export default function EmployeDashboard({ vueInitiale = "accueil" }) {
+  const [vehicules, setVehicules] = useState(VEHICULES);
+  const [resas, setResas] = useState(RESERVATIONS);
+  const [vue, setVue] = useState(vueInitiale);
+  const [filtre, setFiltre] = useState("enattente");
+  const [onglet, setOnglet] = useState("departs");
+  const [jour, setJour] = useState(AUJOURDHUI);
+  const [mois, setMois] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [recherche, setRecherche] = useState("");
+  const [cloche, setCloche] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [modale, setModale] = useState(null); // { type: "refus" | "depart" | "retour", id }
+  const [toast, setToast] = useState(null);
+
+  // ----- Outils -----
+  const veh = (id) => vehicules.find((v) => v.id === id);
+  const maj = (id, ch) => setResas((l) => l.map((x) => (x.id === id ? { ...x, ...ch } : x)));
+  const majVeh = (id, fn) => setVehicules((l) => l.map((v) => (v.id === id ? fn(v) : v)));
+  const notifier = (m) => { setToast(m); setTimeout(() => setToast(null), 3500); };
+  const aller = (v) => { setVue(v); setMenu(false); setCloche(false); };
+  const voirJour = (k) => { setJour(k); setMois(new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1)); aller("calendrier"); };
+  const sortAvecAlerte = (x) => x.statut === "confirmee" && alertesDe(veh(x.vehicule)).length > 0;
+  const correspond = (x) => {
+    const v = veh(x.vehicule);
+    return !recherche || [x.dossier, x.client, x.tel, v.nom, v.plaque].join(" ").toLowerCase().includes(recherche.toLowerCase());
+  };
+
+  // ----- Actions -----
+  const confirmer = (x) => { maj(x.id, { statut: "confirmee" }); notifier(`Réservation ${x.dossier} confirmée : ajoutée aux départs et au calendrier`); };
+  const refuser = (x, motif) => { maj(x.id, { statut: "annulee", motif }); setModale(null); notifier(`Réservation ${x.dossier} refusée`); };
+  const partir = (x, km) => { maj(x.id, { statut: "encours", depart: { km } }); majVeh(x.vehicule, (v) => ({ ...v, km })); setModale(null); notifier(`Départ enregistré : ${veh(x.vehicule).nom} est en location`); };
+  const revenir = (x, d) => {
+    maj(x.id, { statut: "terminee", frais: d.frais });
+    majVeh(x.vehicule, (v) => ({ ...v, km: d.km, tech: d.tech ? [...v.tech, d.note || "Besoin technique signalé au retour"] : v.tech }));
+    setModale(null);
+    notifier(d.tech ? "Contrat clôturé : alerte technique ajoutée" : "Contrat clôturé");
+  };
+  const entretenir = (v) => { majVeh(v.id, (z) => ({ ...z, vidange: z.km + 10000, tech: [] })); notifier(`${v.nom} marqué comme entretenu`); };
+
+  // ----- Chiffres du jour -----
+  const enAttente = resas.filter((x) => x.statut === "enattente");
+  const sortiesJ = resas.filter((x) => x.debut === AUJOURDHUI && ["confirmee", "encours", "terminee"].includes(x.statut));
+  const aSortir = sortiesJ.filter((x) => x.statut === "confirmee");
+  const retoursJ = resas.filter((x) => x.fin === AUJOURDHUI && ["encours", "terminee"].includes(x.statut));
+  const aRentrer = retoursJ.filter((x) => x.statut === "encours");
+  const urgents = aSortir.filter(sortAvecAlerte);
+  const alertesCloche = resas.filter(sortAvecAlerte).sort((a, b) => (a.debut > b.debut ? 1 : -1));
+  const nbAlertes = vehicules.filter((v) => alertesDe(v).length).length;
+
+  // Une ligne de départ/retour du jour (page d'accueil)
+  const ligne = (x, bouton) => {
+    const v = veh(x.vehicule);
+    return (
+      <div className="d-ligne" key={x.id}>
+        <div><b>{x.client}</b><p>{v.nom} · {v.plaque}</p><p>{fd(x.debut)} → {fd(x.fin)}</p></div>
+        {sortAvecAlerte(x) && <span className="d-badge s-annulee">Entretien</span>}
+        {bouton}
+      </div>
+    );
+  };
+
+  // ================= VUE 1 : accueil =================
+  const accueil = () => (
+    <>
+      {urgents.length > 0 && (
+        <div className="d-carte d-bandeau">
+          <Ico n="alerte" />
+          <div><b>{urgents.length} véhicule(s) sortent aujourd’hui avec un besoin technique</b><p>{urgents.map((x) => veh(x.vehicule).nom).join(", ")}</p></div>
+          <button className="btn btn-clair" onClick={() => voirJour(AUJOURDHUI)}>Voir les détails</button>
+        </div>
+      )}
+      <div className="d-kpis">
+        <div className="d-carte d-kpi"><span>Réservations à confirmer</span><strong className="rouge">{enAttente.length}</strong></div>
+        <div className="d-carte d-kpi"><span>Départs prévus aujourd’hui</span><strong>{sortiesJ.length}</strong><small>{aSortir.length} à enregistrer</small></div>
+        <div className="d-carte d-kpi"><span>Retours prévus aujourd’hui</span><strong>{retoursJ.length}</strong><small>{aRentrer.length} à enregistrer</small></div>
+        <div className="d-carte d-kpi"><span>Alertes entretien actives</span><strong>{nbAlertes}</strong><small>véhicules concernés</small></div>
+      </div>
+      <div className="d-duo">
+        <div className="d-carte">
+          <h2 className="d-titre-liste">Prochains départs du jour</h2>
+          {aSortir.map((x) => ligne(x, <button className="btn btn-petit" onClick={() => setModale({ type: "depart", id: x.id })}>Enregistrer le départ</button>))}
+          {!aSortir.length && <p className="d-vide">Aucun départ à enregistrer.</p>}
+        </div>
+        <div className="d-carte">
+          <h2 className="d-titre-liste">Retours attendus aujourd’hui</h2>
+          {aRentrer.map((x) => ligne(x, <button className="btn btn-petit" onClick={() => setModale({ type: "retour", id: x.id })}>Enregistrer le retour</button>))}
+          {!aRentrer.length && <p className="d-vide">Aucun retour à enregistrer.</p>}
+        </div>
+      </div>
+    </>
+  );
+
+  // ================= VUE 2 : confirmation des réservations =================
+  const GROUPES = { enattente: ["enattente"], confirmees: ["confirmee", "encours", "terminee"], annulee: ["annulee"] };
+  const reservations = () => (
+    <>
+      <div className="d-filtres">
+        {[["enattente", "En attente"], ["confirmees", "Confirmées"], ["annulee", "Refusées"]].map(([k, l]) => (
+          <button key={k} className={filtre === k ? "actif" : ""} onClick={() => setFiltre(k)}>{l} ({resas.filter((x) => GROUPES[k].includes(x.statut)).length})</button>
+        ))}
+      </div>
+      <div className="d-liste">
+        {resas.filter((x) => GROUPES[filtre].includes(x.statut) && correspond(x)).map((x) => {
+          const v = veh(x.vehicule), al = alertesDe(v), conflit = enConflit(resas, x);
+          const ouvert = x.statut === "enattente" || x.statut === "confirmee";
+          return (
+            <article className="d-resa" key={x.id}>
+              <div className="d-resa-info">
+                <h3>{x.dossier} · {x.client}</h3>
+                <p>{x.tel}</p>
+                <p>{v.nom} ({v.plaque}) · {fd(x.debut)} → {fd(x.fin)}</p>
+                <p>Options : {x.options.join(", ") || "aucune"} · <b>{dh(x.montant)}</b></p>
+                {x.motif && <p>Motif du refus : {x.motif}</p>}
+              </div>
+              <div className="d-resa-fin">
+                <span className={`d-badge s-${x.statut}`}>{LIBELLES[x.statut]}</span>
+                {ouvert && <span className={`d-dispo${conflit || al.length ? " non" : ""}`}>{conflit ? "Conflit de dates" : al.length ? `Attention : ${al[0].type === "vidange" ? "vidange proche" : "besoin technique"}` : "Disponible"}</span>}
+                {x.statut === "enattente" && (
+                  <div className="d-actions">
+                    <button className="btn btn-petit" disabled={conflit} onClick={() => confirmer(x)}>Confirmer</button>
+                    <button className="btn btn-ligne btn-petit" onClick={() => setModale({ type: "refus", id: x.id })}>Refuser</button>
+                  </div>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </>
+  );
+
+  // ================= VUE 3 : départs & retours =================
+  const mouvements = () => {
+    const dep = onglet === "departs";
+    const liste = resas.filter((x) => x.statut === (dep ? "confirmee" : "encours") && correspond(x)).sort((a, b) => ((dep ? a.debut > b.debut : a.fin > b.fin) ? 1 : -1));
+    return (
+      <>
+        <div className="d-filtres">
+          <button className={dep ? "actif" : ""} onClick={() => setOnglet("departs")}>Départs (Check-out) · {resas.filter((x) => x.statut === "confirmee").length}</button>
+          <button className={dep ? "" : "actif"} onClick={() => setOnglet("retours")}>Retours (Check-in) · {resas.filter((x) => x.statut === "encours").length}</button>
+        </div>
+        <div className="d-liste">
+          {liste.map((x) => {
+            const v = veh(x.vehicule), d = dep ? x.debut : x.fin, retard = !dep && d < AUJOURDHUI;
+            return (
+              <article className="d-resa" key={x.id}>
+                <div className="d-resa-info">
+                  <h3>{x.dossier} · {x.client}</h3>
+                  <p>{v.nom} ({v.plaque}) · {v.km.toLocaleString("fr-FR")} km</p>
+                  <p>{fd(x.debut)} → {fd(x.fin)} · {x.tel}</p>
+                  {dep && <Alertes liste={alertesDe(v)} />}
+                </div>
+                <div className="d-resa-fin">
+                  <span className={`d-badge ${d === AUJOURDHUI ? "s-encours" : retard ? "s-annulee" : "s-confirmee"}`}>{d === AUJOURDHUI ? "Aujourd’hui" : retard ? "En retard" : fd(d)}</span>
+                  <button className="btn" onClick={() => setModale({ type: dep ? "depart" : "retour", id: x.id })}>Enregistrer le {dep ? "départ" : "retour"}</button>
+                </div>
+              </article>
+            );
+          })}
+          {!liste.length && <p className="d-vide">Aucun {dep ? "départ" : "retour"} à enregistrer.</p>}
+        </div>
+      </>
+    );
+  };
+
+  // ================= VUE 4 : calendrier & flotte =================
+  const calendrier = () => {
+    const y = mois.getFullYear(), m = mois.getMonth();
+    const decal = (new Date(y, m, 1).getDay() + 6) % 7, nb = new Date(y, m + 1, 0).getDate();
+    const evJour = evenementsDuJour(resas, jour), sorties = evJour.filter((e) => e.type === "sortie"), retours = evJour.filter((e) => e.type === "retour");
+    const bloc = (e) => {
+      const v = veh(e.x.vehicule), al = e.type === "sortie" && e.x.statut === "confirmee" ? alertesDe(v) : [];
+      return (
+        <div className="d-bloc" key={e.type + e.x.id}>
+          <b>{v.nom}</b> <span>· {v.plaque}</span>
+          <p>{e.x.client} · {e.x.dossier}</p>
+          <Alertes liste={al} />
+          {al.length > 0 && <button className="btn btn-petit" onClick={() => entretenir(v)}>Marquer comme entretenu</button>}
+        </div>
+      );
+    };
+    return (
+      <>
+        <div className="d-legende">
+          <span><i style={{ background: "var(--rouge)" }} />Véhicules qui vont sortir / être loués</span>
+          <span><i style={{ background: "var(--charbon)" }} />Véhicules de retour</span>
+          <span className="rouge"><Ico n="alerte" /> Alerte technique avant la sortie</span>
+        </div>
+        <div className="d-cal-zone">
+          <div className="d-carte">
+            <div className="d-cal-tete">
+              <h2 className="d-titre-liste">{mois.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</h2>
+              <button className="btn btn-ligne btn-petit" onClick={() => setMois(new Date(y, m - 1, 1))} aria-label="Mois précédent">‹</button>
+              <button className="btn btn-ligne btn-petit" onClick={() => { setJour(AUJOURDHUI); setMois(new Date(new Date().getFullYear(), new Date().getMonth(), 1)); }}>Aujourd’hui</button>
+              <button className="btn btn-ligne btn-petit" onClick={() => setMois(new Date(y, m + 1, 1))} aria-label="Mois suivant">›</button>
+            </div>
+            <div className="d-cal">
+              {["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((j) => <b className="d-jn" key={j}>{j}</b>)}
+              {Array.from({ length: decal }, (_, i) => <span key={"v" + i} />)}
+              {Array.from({ length: nb }, (_, i) => {
+                const k = iso(new Date(y, m, i + 1)), evs = evenementsDuJour(resas, k);
+                return (
+                  <button key={k} className={`d-jour${k === AUJOURDHUI ? " auj" : ""}${k === jour ? " sel" : ""}`} onClick={() => setJour(k)}>
+                    <b>{i + 1}</b>
+                    {evs.slice(0, 2).map((e) => (
+                      <span key={e.type + e.x.id} className={`d-ev ${e.type}`}>
+                        {e.type === "sortie" && sortAvecAlerte(e.x) && <Ico n="alerte" />}{veh(e.x.vehicule).nom}
+                      </span>
+                    ))}
+                    {evs.length > 2 && <small>+{evs.length - 2}</small>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <aside className="d-carte d-panneau">
+            <h2 className="d-titre-liste">{new Date(jour + "T12:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</h2>
+            <h3>Départs ({sorties.length})</h3>
+            {sorties.map(bloc)}{!sorties.length && <p className="d-vide">Aucun départ.</p>}
+            <h3>Retours ({retours.length})</h3>
+            {retours.map(bloc)}{!retours.length && <p className="d-vide">Aucun retour.</p>}
+          </aside>
+        </div>
+      </>
+    );
+  };
+
+  const VUES = { accueil, reservations, mouvements, calendrier };
+  const x = modale && resas.find((z) => z.id === modale.id);
+
+  return (
+    <div className="dash">
+      <aside className={`d-side${menu ? " ouvert" : ""}`}>
+        <a className="d-logo" href="#">SMC <b>CAR</b></a>
+        <nav>
+          {Object.keys(TITRES).map((k) => (
+            <button key={k} className={vue === k ? "actif" : ""} onClick={() => aller(k)}>
+              {TITRES[k]}{k === "reservations" && enAttente.length > 0 && <span className="d-n">{enAttente.length}</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="d-profil"><span>SB</span><div><b>Sofia Bennani</b><small>Agent de location</small></div></div>
+      </aside>
+
+      <div className="d-main">
+        <header className="d-haut">
+          <button className="d-burger" onClick={() => setMenu(!menu)} aria-label="Menu"><Ico n="menu" /></button>
+          <h1>{TITRES[vue]}</h1>
+          <input type="search" placeholder="Client, contrat ou plaque…" value={recherche}
+            onChange={(e) => { setRecherche(e.target.value); if (e.target.value && (vue === "accueil" || vue === "calendrier")) setVue("reservations"); }} />
+          <div className="d-cloche">
+            <button onClick={() => setCloche(!cloche)} aria-label="Alertes d’entretien"><Ico n="cloche" />{alertesCloche.length > 0 && <i>{alertesCloche.length}</i>}</button>
+            {cloche && (
+              <ul>
+                {alertesCloche.map((r) => (
+                  <li key={r.id} className={r.debut === AUJOURDHUI ? "nl" : ""}>
+                    <b>{veh(r.vehicule).nom}</b> sort le {fd(r.debut)}<br />{alertesDe(veh(r.vehicule))[0].texte}<br />
+                    <button className="lien-n" onClick={() => voirJour(r.debut)}>Voir au calendrier</button>
+                  </li>
+                ))}
+                {!alertesCloche.length && <li>Aucune alerte avant sortie.</li>}
+              </ul>
+            )}
+          </div>
+        </header>
+        <main className="d-contenu" key={vue}>{VUES[vue]()}</main>
+      </div>
+
+      {modale?.type === "refus" && <Modale titre={`Refuser ${x.dossier}`} fermer={() => setModale(null)}><FormRefus valider={(motif) => refuser(x, motif)} /></Modale>}
+      {modale?.type === "depart" && <Modale titre={`Fiche de départ · ${veh(x.vehicule).nom}`} fermer={() => setModale(null)}><FormDepart v={veh(x.vehicule)} valider={(km) => partir(x, km)} /></Modale>}
+      {modale?.type === "retour" && <Modale titre={`Fiche de retour · ${veh(x.vehicule).nom}`} fermer={() => setModale(null)}><FormRetour v={veh(x.vehicule)} x={x} valider={(d) => revenir(x, d)} /></Modale>}
+      {toast && <div className="d-toast" role="status">{toast}</div>}
+    </div>
+  );
+}

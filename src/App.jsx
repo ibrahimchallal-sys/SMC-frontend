@@ -5,6 +5,8 @@ import APropos from "./APropos.jsx";
 import Vehicules from "./pages/Vehicules.jsx";
 import VehiculeDetail from "./pages/VehiculeDetail.jsx";
 import NotFound from "./pages/NotFound.jsx";
+import Dashboard from "./DashboardClient.jsx";
+import EmployeDashboard from "./EmployeDashboard.jsx";
 import "./pages/vehicules.css";
 import "./pages/auth.css";
 
@@ -37,6 +39,8 @@ function Contenu() {
           <Route path="/a-propos" element={<APropos />} />
           <Route path="/connexion" element={<Connexion />} />
           <Route path="/inscription" element={<Inscription />} />
+          <Route path="/DashbordClient" element={<Dashboard/>} />
+          <Route path="/EmpoleyDashboard" element={<EmployeDashboard/>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
