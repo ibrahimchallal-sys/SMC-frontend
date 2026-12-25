@@ -6,50 +6,123 @@ import CarImage from "../components/CarImage.jsx";
 import CarCard from "../components/CarCard.jsx";
 import Reveal from "../components/Reveal.jsx";
 import { Icon } from "../components/Icon.jsx";
-import { VEHICULES, etatSlug, formatDate, formatKm, formatPrix, trouverVehicule } from "../data/vehicules.js";
+import { fetchVehicule, fetchVehicules, messageErreurApi } from "../api/vehicules.js";
+import {
+  boiteLabel,
+  carburantLabel,
+  estDisponible,
+  etatLabel,
+  etatSlug,
+  formatDate,
+  formatKm,
+  formatPrix,
+  typeVoitureLabel,
+} from "../data/vehicules.js";
 
 const SPECS = [
   { cle: "kilometrage", label: "Kilométrage", icone: "gauge", valeur: (v) => formatKm(v.kilometrage) },
-  { cle: "type_carburant", label: "Carburant", icone: "fuel", valeur: (v) => v.type_carburant },
-  { cle: "boite_vitesse", label: "Boîte de vitesses", icone: "gear", valeur: (v) => v.boite_vitesse },
-  { cle: "type_voiture", label: "Type de voiture", icone: "car", valeur: (v) => v.type_voiture },
-  { cle: "categorie", label: "Catégorie", icone: "layers", valeur: (v) => v.categorie },
-  { cle: "marque", label: "Marque", icone: "tag", valeur: (v) => v.marque },
-  { cle: "matricule", label: "Matricule", icone: "hash", valeur: (v) => v.matricule },
+  { cle: "carburant", label: "Carburant", icone: "fuel", valeur: (v) => carburantLabel(v) },
+  { cle: "boite", label: "Boîte de vitesses", icone: "gear", valeur: (v) => boiteLabel(v) },
+  { cle: "type_voiture", label: "Type de voiture", icone: "car", valeur: (v) => typeVoitureLabel(v) },
+  { cle: "categorie", label: "Catégorie", icone: "layers", valeur: (v) => v.categorie || "—" },
+  { cle: "marque", label: "Marque", icone: "tag", valeur: (v) => v.marque || "—" },
   { cle: "created_at", label: "Ajouté le", icone: "calendar", valeur: (v) => formatDate(v.created_at) },
 ];
 
-const CHAMPS_TECHNIQUES = [
-  ["id", "UUID"],
-  ["matricule", "varchar"],
-  ["modele", "varchar"],
-  ["prix_jour", "numeric"],
-  ["etat", "varchar"],
-  ["marque", "varchar (marque_id)"],
-  ["categorie", "varchar (categorie_id)"],
-  ["created_at", "timestamptz"],
-  ["kilometrage", "int4"],
-  ["type_carburant", "varchar (type_carburant_id)"],
-  ["boite_vitesse", "varchar (boite_vitesse_id)"],
-  ["type_voiture", "text"],
-];
-
-function vehiculesSimilaires(v) {
-  const memeCategorie = VEHICULES.filter((x) => x.id !== v.id && x.categorie === v.categorie);
-  const autres = VEHICULES.filter((x) => x.id !== v.id && x.categorie !== v.categorie);
-  return [...memeCategorie, ...autres].slice(0, 3);
+function vehiculesSimilaires(tous, v) {
+  const autres = tous.filter((x) => x.id !== v.id);
+  const memeCategorie = autres.filter((x) => x.categorie_id && x.categorie_id === v.categorie_id);
+  const reste = autres.filter((x) => !(x.categorie_id && x.categorie_id === v.categorie_id));
+  return [...memeCategorie, ...reste].slice(0, 3);
 }
 
 export default function VehiculeDetail() {
   const { id } = useParams();
-  const [demande, setDemande] = useState(false);
-  const vehicule = trouverVehicule(id);
+  const [vehicule, setVehicule] = useState(null);
+  const [tous, setTous] = useState([]);
+  const [chargement, setChargement] = useState(true);
+  const [introuvable, setIntrouvable] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const [recharger, setRecharger] = useState(0);
 
   useEffect(() => {
-    document.title = vehicule ? `${vehicule.modele} — SMC CAR` : "Véhicule introuvable — SMC CAR";
+    let actif = true;
+    setChargement(true);
+    setIntrouvable(false);
+    setErreur("");
+    setVehicule(null);
+
+    fetchVehicule(id)
+      .then((v) => {
+        if (actif) setVehicule(v);
+      })
+      .catch((e) => {
+        if (!actif) return;
+        if (e?.response?.status === 404) setIntrouvable(true);
+        else setErreur(messageErreurApi(e, "Impossible de charger ce véhicule depuis le serveur."));
+      })
+      .finally(() => {
+        if (actif) setChargement(false);
+      });
+
+    fetchVehicules()
+      .then((liste) => {
+        if (actif) setTous(liste);
+      })
+      .catch(() => {
+        /* les suggestions sont optionnelles */
+      });
+
+    return () => {
+      actif = false;
+    };
+  }, [id, recharger]);
+
+  useEffect(() => {
+    document.title = vehicule ? `${vehicule.modele} — SMC CAR` : "Véhicule — SMC CAR";
   }, [vehicule]);
 
-  if (!vehicule) {
+  if (chargement) {
+    return (
+      <div className="page page-voitures">
+        <Header />
+        <section className="vd-absent" role="status" aria-live="polite">
+          <p className="fl-eyebrow">
+            <Icon name="car" width="16" height="16" /> Fiche véhicule
+          </p>
+          <h1>Chargement du véhicule…</h1>
+          <p>Récupération des informations depuis la base de données.</p>
+        </section>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (erreur) {
+    return (
+      <div className="page page-voitures">
+        <Header />
+        <section className="vd-absent" role="alert">
+          <p className="fl-eyebrow">
+            <Icon name="car" width="16" height="16" /> Erreur de chargement
+          </p>
+          <h1>Impossible de charger le véhicule</h1>
+          <p>{erreur}</p>
+          <div className="vd-actions">
+            <button type="button" className="btn" onClick={() => setRecharger((n) => n + 1)}>
+              Réessayer
+            </button>
+            <Link to="/voitures" className="btn ghost">
+              <Icon name="back" width="18" height="18" /> Retour à la flotte
+            </Link>
+          </div>
+        </section>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (introuvable || !vehicule) {
     return (
       <div className="page page-voitures">
         <Header />
@@ -69,7 +142,8 @@ export default function VehiculeDetail() {
   }
 
   const v = vehicule;
-  const similaires = vehiculesSimilaires(v);
+  const disponible = estDisponible(v);
+  const similaires = vehiculesSimilaires(tous, v);
 
   return (
     <div className="page page-voitures">
@@ -87,17 +161,14 @@ export default function VehiculeDetail() {
         <section className="vd-top">
           <Reveal className="vd-media">
             <CarImage src={v.image_url} alt={v.modele} />
-            <span className={`etat etat-${etatSlug(v.etat)}`}>{v.etat}</span>
-            <span className="car-plate">{v.matricule}</span>
+            <span className={`etat etat-${etatSlug(v.etat)}`}>{etatLabel(v.etat)}</span>
           </Reveal>
 
           <Reveal className="vd-infos" delay={120}>
-            <p className="fl-eyebrow">
-              {v.marque} · {v.categorie}
-            </p>
+            <p className="fl-eyebrow">{[v.marque, v.categorie].filter(Boolean).join(" · ") || "Notre flotte"}</p>
             <h1>{v.modele}</h1>
-            <p className="vd-type">{v.type_voiture}</p>
-            <p className="vd-description">{v.description}</p>
+            <p className="vd-type">{typeVoitureLabel(v)}</p>
+            <p className="vd-description">{v.description || "Aucune description disponible pour ce véhicule."}</p>
 
             <div className="vd-prix">
               <div>
@@ -108,35 +179,24 @@ export default function VehiculeDetail() {
             </div>
 
             <div className="vd-actions">
-              <button type="button" className="btn" onClick={() => setDemande(true)} disabled={v.etat !== "Disponible"}>
-                {v.etat === "Disponible" ? (
-                  <>
-                    Réserver ce véhicule <Icon name="arrow" width="18" height="18" />
-                  </>
-                ) : (
-                  `Indisponible (${v.etat})`
-                )}
-              </button>
+              {disponible ? (
+                <Link to={`/reserver/${v.id}`} className="btn">
+                  Réserver ce véhicule <Icon name="arrow" width="18" height="18" />
+                </Link>
+              ) : (
+                <button type="button" className="btn" disabled>
+                  Indisponible ({etatLabel(v.etat)})
+                </button>
+              )}
               <Link to="/voitures" className="btn ghost">
                 <Icon name="back" width="18" height="18" /> Toute la flotte
               </Link>
             </div>
 
-            {demande && (
-              <p className="vd-confirmation" role="status">
-                <Icon name="check" width="18" height="18" /> Votre demande pour la <strong>{v.modele}</strong> (
-                {v.matricule}) a bien été enregistrée. Notre équipe vous contactera pour confirmer les dates.
-              </p>
-            )}
-
             <dl className="vd-mini">
               <div>
-                <dt>Matricule</dt>
-                <dd>{v.matricule}</dd>
-              </div>
-              <div>
                 <dt>État</dt>
-                <dd>{v.etat}</dd>
+                <dd>{etatLabel(v.etat)}</dd>
               </div>
               <div>
                 <dt>Prix / jour</dt>
@@ -170,38 +230,10 @@ export default function VehiculeDetail() {
           <Reveal>
             <p className="vd-surtitre">Description</p>
             <h2>À propos de la {v.modele}</h2>
-            <p className="vd-texte">{v.description}</p>
+            <p className="vd-texte">{v.description || "Aucune description disponible pour ce véhicule."}</p>
           </Reveal>
 
-          <Reveal className="vd-technique" delay={100}>
-            <h3>Informations techniques</h3>
-            <div className="vd-table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Champ</th>
-                    <th scope="col">Valeur</th>
-                    <th scope="col">Type</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {CHAMPS_TECHNIQUES.map(([champ, type]) => (
-                    <tr key={champ}>
-                      <th scope="row">{champ}</th>
-                      <td>
-                        {champ === "created_at"
-                          ? new Date(v.created_at).toISOString()
-                          : champ === "prix_jour"
-                            ? `${v.prix_jour}`
-                            : String(v[champ])}
-                      </td>
-                      <td>{type}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Reveal>
+          
         </section>
 
         {similaires.length > 0 && (

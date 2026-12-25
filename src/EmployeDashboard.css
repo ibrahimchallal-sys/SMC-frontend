@@ -166,6 +166,11 @@
 .d-fermer:hover { background: var(--rouge); color: var(--clair); }
 .d-toast { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 120; max-width: 360px; padding: 1rem 1.2rem; border-left: 5px solid var(--rouge); border-radius: 12px; background: var(--noir); color: var(--clair); box-shadow: var(--ombre); animation: popIn .3s ease both; }
 
+/* ---------- Chargement et erreur de page ---------- */
+.d-chargement,
+.d-erreur-page { grid-column: 1 / -1; display: grid; place-items: center; align-content: center; gap: 1rem; min-height: 100svh; padding: 2rem; color: var(--charbon); font-weight: 600; text-align: center; }
+.d-erreur-page p { max-width: 520px; color: var(--rouge); }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1000px) {
   .d-cal-zone { grid-template-columns: 1fr; }

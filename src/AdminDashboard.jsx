@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bar, Doughnut, Line } from "react-chartjs-2";
 import {
@@ -15,19 +15,38 @@ import {
 } from "chart.js";
 import CarImage from "./components/CarImage.jsx";
 import { Icon } from "./components/Icon.jsx";
-import { LIBELLES, RESERVATIONS } from "./donnees.js";
-import {
-  CATEGORIES_INIT,
-  CAUTIONS_INIT,
-  FINANCES_MENSUELLES,
-  MARQUES_INIT,
-  PENALITES_INIT,
-  TAUX_PENALITE,
-  UTILISATEURS_INIT,
-  VEHICULES_INIT,
-} from "./data/admin.js";
 import "./EmployeDashboard.css";
 import "./AdminDashboard.css";
+import { espacePourRole, fetchMe, getToken, getUtilisateur, logout } from "./api/auth.js";
+import {
+  basculerUtilisateurAdmin,
+  changerStatutCautionAdmin,
+  changerStatutPenaliteAdmin,
+  changerStatutReservationAdmin,
+  creerCautionAdmin,
+  creerCategorieAdmin,
+  creerMarqueAdmin,
+  creerPenaliteAdmin,
+  creerReservationAdmin,
+  creerUtilisateurAdmin,
+  creerVehiculeAdmin,
+  fetchEspaceAdmin,
+  messageErreurAdmin,
+  modifierCautionAdmin,
+  modifierCategorieAdmin,
+  modifierMarqueAdmin,
+  modifierPenaliteAdmin,
+  modifierTauxPenaliteAdmin,
+  modifierUtilisateurAdmin,
+  modifierVehiculeAdmin,
+  supprimerCautionAdmin,
+  supprimerCategorieAdmin,
+  supprimerMarqueAdmin,
+  supprimerPenaliteAdmin,
+  supprimerReservationAdmin,
+  supprimerUtilisateurAdmin,
+  supprimerVehiculeAdmin,
+} from "./api/espaceAdmin.js";
 
 ChartJS.register(
   ArcElement,
@@ -71,6 +90,10 @@ const ICONES_NAV = {
 const COULEURS = ["#d72323", "#3e3636", "#000000", "rgba(215, 35, 35, 0.55)", "rgba(62, 54, 54, 0.55)"];
 const GRILLE = "rgba(62, 54, 54, 0.12)";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const LIBELLES = { enattente: "En attente", confirmee: "Confirmée", encours: "En location", terminee: "Terminée", annulee: "Annulée" };
+const CODE_ETAT = { Disponible: "disponible", Loué: "loue", Maintenance: "maintenance" };
+const CODE_CARBURANT = { Diesel: "diesel", Essence: "essence", Hybride: "hybride", Électrique: "electrique" };
+const CODE_BOITE = { Manuelle: "manuel", Automatique: "auto" };
 
 const dh = (n) => `${Math.round(Number(n) || 0).toLocaleString("en-US")} DH`;
 const dateFr = (s) =>
@@ -81,15 +104,14 @@ const dans = (jours) => {
   d.setDate(d.getDate() + jours);
   return d.toISOString().slice(0, 10);
 };
-const nouvelId = (prefixe) => `${prefixe}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 const initiales = (nom) =>
-  nom
+  String(nom || "")
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((p) => p[0])
     .join("")
-    .toUpperCase();
+    .toUpperCase() || "?";
 
 const TOOLTIP = {
   backgroundColor: "#000000",
@@ -223,6 +245,43 @@ function Modale({ titre, fermer, large = false, children }) {
   );
 }
 
+function ConfirmationModale({ action, fermer }) {
+  const [enCours, setEnCours] = useState(false);
+  const [erreur, setErreur] = useState("");
+
+  const confirmer = async () => {
+    if (enCours) return;
+    setEnCours(true);
+    setErreur("");
+    try {
+      await action();
+      fermer();
+    } catch (err) {
+      setErreur(messageErreurAdmin(err, "L’action a échoué."));
+    } finally {
+      setEnCours(false);
+    }
+  };
+
+  return (
+    <>
+      {erreur && (
+        <p className="a-erreur" role="alert">
+          {erreur}
+        </p>
+      )}
+      <div className="d-modal-actions">
+        <button className="btn fonce" onClick={fermer} disabled={enCours}>
+          Annuler
+        </button>
+        <button className="btn" onClick={confirmer} disabled={enCours}>
+          {enCours ? "Suppression…" : "Confirmer la suppression"}
+        </button>
+      </div>
+    </>
+  );
+}
+
 function Kpi({ label, value, small, ton, vedette = false }) {
   return (
     <div className={`d-carte d-kpi${vedette ? " a-kpi-vedette" : ""}`}>
@@ -262,6 +321,7 @@ function FormVehicule({ initial, marques, categories, vehicules, enregistrer }) 
     description: initial?.description ?? "",
   }));
   const [erreur, setErreur] = useState("");
+  const [enCours, setEnCours] = useState(false);
 
   const maj = (e) => {
     const { name, value } = e.target;
@@ -276,7 +336,7 @@ function FormVehicule({ initial, marques, categories, vehicules, enregistrer }) 
     setErreur("");
   };
 
-  const soumettre = (e) => {
+  const soumettre = async (e) => {
     e.preventDefault();
     if (!f.modele.trim() || !f.matricule.trim()) return setErreur("Le modèle et la matricule sont obligatoires.");
     if (Number(f.prix_jour) <= 0) return setErreur("Le prix journalier doit être supérieur à 0.");
@@ -287,14 +347,22 @@ function FormVehicule({ initial, marques, categories, vehicules, enregistrer }) 
     ) {
       return setErreur("Cette matricule est déjà utilisée par un autre véhicule.");
     }
-    enregistrer({
-      ...f,
-      modele: f.modele.trim(),
-      matricule: f.matricule.trim().toUpperCase(),
-      prix_jour: Number(f.prix_jour),
-      caution: Number(f.caution),
-      kilometrage: Number(f.kilometrage),
-    });
+    setEnCours(true);
+    setErreur("");
+    try {
+      await enregistrer({
+        ...f,
+        modele: f.modele.trim(),
+        matricule: f.matricule.trim().toUpperCase(),
+        prix_jour: Number(f.prix_jour),
+        caution: Number(f.caution),
+        kilometrage: Number(f.kilometrage),
+      });
+    } catch (err) {
+      setErreur(messageErreurAdmin(err, "Impossible d’enregistrer le véhicule."));
+    } finally {
+      setEnCours(false);
+    }
   };
 
   return (
@@ -379,7 +447,9 @@ function FormVehicule({ initial, marques, categories, vehicules, enregistrer }) 
         </p>
       )}
       <div className="d-modal-actions">
-        <button className="btn">{initial ? "Enregistrer les modifications" : "Ajouter le véhicule"}</button>
+        <button type="submit" className="btn" disabled={enCours}>
+          {enCours ? "Enregistrement…" : initial ? "Enregistrer les modifications" : "Ajouter le véhicule"}
+        </button>
       </div>
     </form>
   );
@@ -395,6 +465,7 @@ function FormUtilisateur({ initial, utilisateurs, enregistrer, roles = ["Employ�
     mdp: "",
   }));
   const [erreur, setErreur] = useState("");
+  const [enCours, setEnCours] = useState(false);
   const optionsRole = initial && !roles.includes(initial.role) ? [initial.role, ...roles] : roles;
 
   const maj = (e) => {
@@ -403,7 +474,7 @@ function FormUtilisateur({ initial, utilisateurs, enregistrer, roles = ["Employ�
     setErreur("");
   };
 
-  const soumettre = (e) => {
+  const soumettre = async (e) => {
     e.preventDefault();
     if (!f.nom.trim()) return setErreur("Le nom complet est obligatoire.");
     if (!EMAIL_RE.test(f.email.trim())) return setErreur("Saisissez une adresse e-mail valide.");
@@ -416,7 +487,15 @@ function FormUtilisateur({ initial, utilisateurs, enregistrer, roles = ["Employ�
     }
     if (!initial && f.mdp.length < 8) return setErreur("Le mot de passe doit contenir au moins 8 caractères.");
     if (initial && f.mdp && f.mdp.length < 8) return setErreur("Le nouveau mot de passe doit contenir au moins 8 caractères.");
-    enregistrer({ ...f, nom: f.nom.trim(), email: f.email.trim().toLowerCase() });
+    setEnCours(true);
+    setErreur("");
+    try {
+      await enregistrer({ ...f, nom: f.nom.trim(), email: f.email.trim().toLowerCase() });
+    } catch (err) {
+      setErreur(messageErreurAdmin(err, "Impossible d’enregistrer le compte."));
+    } finally {
+      setEnCours(false);
+    }
   };
 
   return (
@@ -472,7 +551,9 @@ function FormUtilisateur({ initial, utilisateurs, enregistrer, roles = ["Employ�
         </p>
       )}
       <div className="d-modal-actions">
-        <button className="btn">{initial ? "Enregistrer les modifications" : "Créer le compte employé"}</button>
+        <button type="submit" className="btn" disabled={enCours}>
+          {enCours ? "Enregistrement…" : initial ? "Enregistrer les modifications" : "Créer le compte employé"}
+        </button>
       </div>
     </form>
   );
@@ -486,6 +567,7 @@ function FormTaxonomie({ type, initial, existants, enregistrer }) {
     pays: initial?.pays ?? "France",
   }));
   const [erreur, setErreur] = useState("");
+  const [enCours, setEnCours] = useState(false);
 
   const maj = (e) => {
     const { name, value } = e.target;
@@ -493,17 +575,25 @@ function FormTaxonomie({ type, initial, existants, enregistrer }) {
     setErreur("");
   };
 
-  const soumettre = (e) => {
+  const soumettre = async (e) => {
     e.preventDefault();
     if (!f.nom.trim()) return setErreur("Le nom est obligatoire.");
     if (existants.some((x) => x.nom.toLowerCase() === f.nom.trim().toLowerCase() && x.id !== initial?.id)) {
       return setErreur("Ce nom existe déjà.");
     }
-    enregistrer(
-      type === "categorie"
-        ? { ...f, nom: f.nom.trim(), caution: Number(f.caution) }
-        : { ...f, nom: f.nom.trim() }
-    );
+    setEnCours(true);
+    setErreur("");
+    try {
+      await enregistrer(
+        type === "categorie"
+          ? { ...f, nom: f.nom.trim(), caution: Number(f.caution) }
+          : { ...f, nom: f.nom.trim() }
+      );
+    } catch (err) {
+      setErreur(messageErreurAdmin(err, "Impossible d’enregistrer cet élément."));
+    } finally {
+      setEnCours(false);
+    }
   };
 
   return (
@@ -541,13 +631,15 @@ function FormTaxonomie({ type, initial, existants, enregistrer }) {
         </p>
       )}
       <div className="d-modal-actions">
-        <button className="btn">{initial ? "Enregistrer" : `Ajouter ${type === "categorie" ? "la catégorie" : "la marque"}`}</button>
+        <button type="submit" className="btn" disabled={enCours}>
+          {enCours ? "Enregistrement…" : initial ? "Enregistrer" : `Ajouter ${type === "categorie" ? "la catégorie" : "la marque"}`}
+        </button>
       </div>
     </form>
   );
 }
 
-function FormCaution({ initial, vehicules, enregistrer }) {
+function FormCaution({ initial, vehicules, reservations = [], enregistrer }) {
   const [f, setF] = useState(() => ({
     dossier: initial?.dossier ?? "",
     client: initial?.client ?? "",
@@ -558,6 +650,8 @@ function FormCaution({ initial, vehicules, enregistrer }) {
     note: initial?.note ?? "",
   }));
   const [erreur, setErreur] = useState("");
+  const [enCours, setEnCours] = useState(false);
+  const edition = Boolean(initial);
 
   const maj = (e) => {
     const { name, value } = e.target;
@@ -565,18 +659,37 @@ function FormCaution({ initial, vehicules, enregistrer }) {
       const suivant = { ...x, [name]: value };
       if (name === "vehiculeId") {
         const v = vehicules.find((z) => z.id === value);
-        if (v) suivant.montant = v.caution;
+        if (v) suivant.montant = v.caution ?? suivant.montant;
+      }
+      if (name === "dossier") {
+        const r = reservations.find((z) => z.dossier.toLowerCase() === value.trim().toLowerCase());
+        if (r) {
+          suivant.client = r.client ?? "";
+          if (r.vehiculeId) {
+            suivant.vehiculeId = r.vehiculeId;
+            const v = vehicules.find((z) => z.id === r.vehiculeId);
+            if (v && (v.caution ?? 0) > 0) suivant.montant = v.caution;
+          }
+        }
       }
       return suivant;
     });
     setErreur("");
   };
 
-  const soumettre = (e) => {
+  const soumettre = async (e) => {
     e.preventDefault();
     if (!f.dossier.trim() || !f.client.trim()) return setErreur("Le dossier et le client sont obligatoires.");
     if (Number(f.montant) <= 0) return setErreur("Le montant de la caution doit être supérieur à 0.");
-    enregistrer({ ...f, dossier: f.dossier.trim(), client: f.client.trim(), montant: Number(f.montant) });
+    setEnCours(true);
+    setErreur("");
+    try {
+      await enregistrer({ ...f, dossier: f.dossier.trim(), client: f.client.trim(), montant: Number(f.montant) });
+    } catch (err) {
+      setErreur(messageErreurAdmin(err, "Impossible d’enregistrer la caution."));
+    } finally {
+      setEnCours(false);
+    }
   };
 
   return (
@@ -584,15 +697,23 @@ function FormCaution({ initial, vehicules, enregistrer }) {
       <div className="a-form-grille">
         <label>
           Dossier
-          <input name="dossier" value={f.dossier} onChange={maj} placeholder="R-2050" required />
+          <input
+            name="dossier"
+            value={f.dossier}
+            onChange={maj}
+            placeholder="R-2050"
+            list={edition ? undefined : "a-dossiers-cautions"}
+            disabled={edition}
+            required
+          />
         </label>
         <label>
           Client
-          <input name="client" value={f.client} onChange={maj} placeholder="Nom du client" required />
+          <input name="client" value={f.client} onChange={maj} placeholder="Nom du client" disabled={edition} required />
         </label>
         <label className="a-plein">
           Véhicule
-          <select name="vehiculeId" value={f.vehiculeId} onChange={maj}>
+          <select name="vehiculeId" value={f.vehiculeId} onChange={maj} disabled={edition}>
             {vehicules.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.modele} · {v.matricule}
@@ -621,19 +742,30 @@ function FormCaution({ initial, vehicules, enregistrer }) {
           <input name="note" value={f.note} onChange={maj} placeholder="Mode de paiement, état des lieux…" />
         </label>
       </div>
+      {!edition && (
+        <datalist id="a-dossiers-cautions">
+          {reservations.map((r) => (
+            <option key={r.id} value={r.dossier}>
+              {r.client} · {r.vehicule_modele || r.dossier}
+            </option>
+          ))}
+        </datalist>
+      )}
       {erreur && (
         <p className="a-erreur" role="alert">
           {erreur}
         </p>
       )}
       <div className="d-modal-actions">
-        <button className="btn">{initial ? "Enregistrer la caution" : "Enregistrer la caution"}</button>
+        <button type="submit" className="btn" disabled={enCours}>
+          {enCours ? "Enregistrement…" : "Enregistrer la caution"}
+        </button>
       </div>
     </form>
   );
 }
 
-function FormPenalite({ initial, vehicules, taux, enregistrer }) {
+function FormPenalite({ initial, vehicules, reservations = [], taux, enregistrer }) {
   const [f, setF] = useState(() => ({
     dossier: initial?.dossier ?? "",
     client: initial?.client ?? "",
@@ -645,28 +777,48 @@ function FormPenalite({ initial, vehicules, taux, enregistrer }) {
     note: initial?.note ?? "",
   }));
   const [erreur, setErreur] = useState("");
+  const [enCours, setEnCours] = useState(false);
+  const edition = Boolean(initial);
 
   const maj = (e) => {
     const { name, value } = e.target;
-    setF((x) => ({ ...x, [name]: value }));
+    setF((x) => {
+      const suivant = { ...x, [name]: value };
+      if (name === "dossier") {
+        const r = reservations.find((z) => z.dossier.toLowerCase() === value.trim().toLowerCase());
+        if (r) {
+          suivant.client = r.client ?? "";
+          if (r.vehiculeId) suivant.vehiculeId = r.vehiculeId;
+        }
+      }
+      return suivant;
+    });
     setErreur("");
   };
 
   const vehicule = vehicules.find((v) => v.id === f.vehiculeId);
   const montant = Number(f.joursRetard || 0) * Number(vehicule?.prix_jour || 0) * Number(f.taux || 0);
 
-  const soumettre = (e) => {
+  const soumettre = async (e) => {
     e.preventDefault();
     if (!f.dossier.trim() || !f.client.trim()) return setErreur("Le dossier et le client sont obligatoires.");
     if (Number(f.joursRetard) <= 0) return setErreur("Le nombre de jours de retard doit être supérieur à 0.");
-    enregistrer({
-      ...f,
-      dossier: f.dossier.trim(),
-      client: f.client.trim(),
-      joursRetard: Number(f.joursRetard),
-      taux: Number(f.taux),
-      montant,
-    });
+    setEnCours(true);
+    setErreur("");
+    try {
+      await enregistrer({
+        ...f,
+        dossier: f.dossier.trim(),
+        client: f.client.trim(),
+        joursRetard: Number(f.joursRetard),
+        taux: Number(f.taux),
+        montant,
+      });
+    } catch (err) {
+      setErreur(messageErreurAdmin(err, "Impossible d’enregistrer la pénalité."));
+    } finally {
+      setEnCours(false);
+    }
   };
 
   return (
@@ -674,15 +826,23 @@ function FormPenalite({ initial, vehicules, taux, enregistrer }) {
       <div className="a-form-grille">
         <label>
           Dossier
-          <input name="dossier" value={f.dossier} onChange={maj} placeholder="R-2050" required />
+          <input
+            name="dossier"
+            value={f.dossier}
+            onChange={maj}
+            placeholder="R-2050"
+            list={edition ? undefined : "a-dossiers-penalites"}
+            disabled={edition}
+            required
+          />
         </label>
         <label>
           Client
-          <input name="client" value={f.client} onChange={maj} placeholder="Nom du client" required />
+          <input name="client" value={f.client} onChange={maj} placeholder="Nom du client" disabled={edition} required />
         </label>
         <label className="a-plein">
           Véhicule
-          <select name="vehiculeId" value={f.vehiculeId} onChange={maj}>
+          <select name="vehiculeId" value={f.vehiculeId} onChange={maj} disabled={edition}>
             {vehicules.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.modele} · {dh(v.prix_jour)}/jour
@@ -717,13 +877,24 @@ function FormPenalite({ initial, vehicules, taux, enregistrer }) {
       <p className="d-recap">
         {f.joursRetard || 0} jour(s) × {dh(vehicule?.prix_jour || 0)} × {f.taux || 0} = <strong>{dh(montant)}</strong>
       </p>
+      {!edition && (
+        <datalist id="a-dossiers-penalites">
+          {reservations.map((r) => (
+            <option key={r.id} value={r.dossier}>
+              {r.client} · {r.vehicule_modele || r.dossier}
+            </option>
+          ))}
+        </datalist>
+      )}
       {erreur && (
         <p className="a-erreur" role="alert">
           {erreur}
         </p>
       )}
       <div className="d-modal-actions">
-        <button className="btn">{initial ? "Enregistrer la pénalité" : "Ajouter la pénalité"}</button>
+        <button type="submit" className="btn" disabled={enCours}>
+          {enCours ? "Enregistrement…" : initial ? "Enregistrer la pénalité" : "Ajouter la pénalité"}
+        </button>
       </div>
     </form>
   );
@@ -739,6 +910,7 @@ function FormReservation({ vehicules, enregistrer }) {
     statut: "enattente",
   }));
   const [erreur, setErreur] = useState("");
+  const [enCours, setEnCours] = useState(false);
 
   const maj = (e) => {
     const { name, value } = e.target;
@@ -753,13 +925,21 @@ function FormReservation({ vehicules, enregistrer }) {
   );
   const montant = jours * Number(vehicule?.prix_jour || 0);
 
-  const soumettre = (e) => {
+  const soumettre = async (e) => {
     e.preventDefault();
     if (!f.client.trim()) return setErreur("Le nom du client est obligatoire.");
     if (!f.debut || !f.fin || new Date(f.fin) <= new Date(f.debut)) {
       return setErreur("La date de fin doit être postérieure à la date de début.");
     }
-    enregistrer({ ...f, client: f.client.trim(), jours, montant });
+    setEnCours(true);
+    setErreur("");
+    try {
+      await enregistrer({ ...f, client: f.client.trim(), jours, montant });
+    } catch (err) {
+      setErreur(messageErreurAdmin(err, "Impossible de créer la réservation."));
+    } finally {
+      setEnCours(false);
+    }
   };
 
   return (
@@ -811,7 +991,9 @@ function FormReservation({ vehicules, enregistrer }) {
         </p>
       )}
       <div className="d-modal-actions">
-        <button className="btn">Créer la réservation</button>
+        <button type="submit" className="btn" disabled={enCours}>
+          {enCours ? "Création…" : "Créer la réservation"}
+        </button>
       </div>
     </form>
   );
@@ -822,44 +1004,137 @@ function FormReservation({ vehicules, enregistrer }) {
    ============================================================ */
 export default function AdminDashboard() {
   const navigate = useNavigate();
+  const [utilisateur, setUtilisateur] = useState(() => getUtilisateur());
+  const [pret, setPret] = useState(false);
+  const [chargement, setChargement] = useState(true);
+  const [erreurChargement, setErreurChargement] = useState("");
+  const [actionEnCours, setActionEnCours] = useState(false);
+  const [tauxEnCours, setTauxEnCours] = useState(false);
+
   const [vue, setVue] = useState("apercu");
   const [menu, setMenu] = useState(false);
+  const [reduit, setReduit] = useState(false);
   const [cloche, setCloche] = useState(false);
   const [recherche, setRecherche] = useState("");
   const [toast, setToast] = useState(null);
   const [modale, setModale] = useState(null);
   const [periode, setPeriode] = useState(12);
 
-  const [vehicules, setVehicules] = useState(VEHICULES_INIT);
-  const [marques, setMarques] = useState(MARQUES_INIT);
-  const [categories, setCategories] = useState(CATEGORIES_INIT);
-  const [utilisateurs, setUtilisateurs] = useState(UTILISATEURS_INIT);
-  const [cautions, setCautions] = useState(CAUTIONS_INIT);
-  const [penalites, setPenalites] = useState(PENALITES_INIT);
-  const [taux, setTaux] = useState(TAUX_PENALITE);
-  const [tauxSaisi, setTauxSaisi] = useState(TAUX_PENALITE);
-
-  const [resas, setResas] = useState(() =>
-    RESERVATIONS.map((r) => ({
-      ...r,
-      vehiculeId: VEHICULES_INIT[r.vehicule - 1]?.id ?? VEHICULES_INIT[0].id,
-    }))
-  );
+  const [vehicules, setVehicules] = useState([]);
+  const [marques, setMarques] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [utilisateurs, setUtilisateurs] = useState([]);
+  const [cautions, setCautions] = useState([]);
+  const [penalites, setPenalites] = useState([]);
+  const [finances, setFinances] = useState([]);
+  const [topVehiculesServeur, setTopVehiculesServeur] = useState([]);
+  const [taux, setTaux] = useState(1.5);
+  const [tauxSaisi, setTauxSaisi] = useState("1.5");
+  const [resas, setResas] = useState([]);
 
   const [filtreResa, setFiltreResa] = useState("Toutes");
   const [filtreCat, setFiltreCat] = useState("Toutes");
   const [filtreEtat, setFiltreEtat] = useState("Tous");
   const [filtreRole, setFiltreRole] = useState("Tous");
   const [filtreCaution, setFiltreCaution] = useState("Tous");
+  const toastTimer = useRef(null);
+
+  const notifier = useCallback((message) => {
+    setToast(message);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 3800);
+  }, []);
 
   useEffect(() => {
     document.title = "Administration — SMC CAR";
   }, []);
 
-  const notifier = (message) => {
-    setToast(message);
-    setTimeout(() => setToast(null), 3800);
-  };
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    },
+    []
+  );
+
+  const chargerDonnees = useCallback(
+    async ({ silencieux = false } = {}) => {
+      if (!silencieux) {
+        setChargement(true);
+        setErreurChargement("");
+      }
+      try {
+        const data = await fetchEspaceAdmin();
+        const tauxServeur = Number(data?.taux_penalite ?? data?.parametres?.taux_penalite ?? 1.5);
+        setVehicules(Array.isArray(data?.vehicules) ? data.vehicules : []);
+        setMarques(Array.isArray(data?.marques) ? data.marques : []);
+        setCategories(Array.isArray(data?.categories) ? data.categories : []);
+        setUtilisateurs(Array.isArray(data?.utilisateurs) ? data.utilisateurs : []);
+        setCautions(Array.isArray(data?.cautions) ? data.cautions : []);
+        setPenalites(Array.isArray(data?.penalites) ? data.penalites : []);
+        setResas(Array.isArray(data?.reservations) ? data.reservations : []);
+        setFinances(Array.isArray(data?.finances) ? data.finances : []);
+        setTopVehiculesServeur(Array.isArray(data?.top_vehicules) ? data.top_vehicules : []);
+        const tauxApplique = Number.isFinite(tauxServeur) ? tauxServeur : 1.5;
+        setTaux(tauxApplique);
+        if (!silencieux) setTauxSaisi(String(tauxApplique));
+      } catch (err) {
+        const statut = err?.response?.status;
+        if (statut === 401) {
+          setPret(false);
+          navigate("/connexion", { replace: true });
+          return;
+        }
+        if (statut === 403) {
+          setPret(false);
+          const u = getUtilisateur();
+          navigate(u ? espacePourRole(u) : "/connexion", { replace: true });
+          return;
+        }
+        const message = messageErreurAdmin(err, "Impossible de charger l’espace administrateur.");
+        if (silencieux) notifier(message);
+        else setErreurChargement(message);
+      } finally {
+        if (!silencieux) setChargement(false);
+      }
+    },
+    [navigate, notifier]
+  );
+
+  useEffect(() => {
+    let actif = true;
+    const initialiser = async () => {
+      let u = getUtilisateur();
+      if (!u) {
+        if (!getToken()) {
+          navigate("/connexion", { replace: true });
+          return;
+        }
+        try {
+          u = await fetchMe();
+        } catch {
+          navigate("/connexion", { replace: true });
+          return;
+        }
+      }
+      if (!actif) return;
+      if (u?.role !== "administrateur") {
+        navigate(espacePourRole(u), { replace: true });
+        return;
+      }
+      setUtilisateur(u);
+      setPret(true);
+      chargerDonnees();
+    };
+    initialiser();
+    return () => {
+      actif = false;
+    };
+  }, [navigate, chargerDonnees]);
+
+  const rafraichirApresMutation = useCallback(() => {
+    chargerDonnees({ silencieux: true });
+  }, [chargerDonnees]);
+
   const fermerModale = () => setModale(null);
   const aller = (v) => {
     setVue(v);
@@ -872,208 +1147,359 @@ export default function AdminDashboard() {
 
   const correspond = (texte) => !recherche.trim() || texte.toLowerCase().includes(recherche.trim().toLowerCase());
 
-  /* ---------- Actions véhicules ---------- */
-  const enregistrerVehicule = (data) => {
-    if (modale?.vehicule) {
-      setVehicules((l) => l.map((v) => (v.id === modale.vehicule.id ? { ...v, ...data } : v)));
-      notifier(`Véhicule ${data.modele} mis à jour.`);
-    } else {
-      setVehicules((l) => [
-        {
-          ...data,
-          id: nouvelId("veh"),
-          locations: 0,
-          created_at: new Date().toISOString(),
-        },
-        ...l,
-      ]);
-      notifier(`Véhicule ${data.modele} ajouté à la flotte.`);
-    }
-    fermerModale();
+  const remplacerVehicule = (vehicule) => {
+    if (!vehicule?.id) return;
+    setVehicules((l) =>
+      l.some((v) => v.id === vehicule.id) ? l.map((v) => (v.id === vehicule.id ? vehicule : v)) : [vehicule, ...l]
+    );
+  };
+  const remplacerUtilisateur = (u) => {
+    if (!u?.id) return;
+    setUtilisateurs((l) =>
+      l.some((x) => x.id === u.id) ? l.map((x) => (x.id === u.id ? u : x)) : [u, ...l]
+    );
+  };
+  const remplacerCategorie = (categorie) => {
+    if (!categorie?.id) return;
+    setCategories((l) =>
+      l.some((c) => c.id === categorie.id)
+        ? l.map((c) => (c.id === categorie.id ? categorie : c))
+        : [...l, categorie]
+    );
+  };
+  const remplacerMarque = (marque) => {
+    if (!marque?.id) return;
+    setMarques((l) =>
+      l.some((m) => m.id === marque.id) ? l.map((m) => (m.id === marque.id ? marque : m)) : [...l, marque]
+    );
+  };
+  const remplacerCaution = (caution) => {
+    if (!caution?.id) return;
+    setCautions((l) =>
+      l.some((c) => c.id === caution.id)
+        ? l.map((c) => (c.id === caution.id ? caution : c))
+        : [caution, ...l]
+    );
+  };
+  const remplacerPenalite = (penalite) => {
+    if (!penalite?.id) return;
+    setPenalites((l) =>
+      l.some((p) => p.id === penalite.id)
+        ? l.map((p) => (p.id === penalite.id ? penalite : p))
+        : [penalite, ...l]
+    );
+  };
+  const remplacerReservation = (reservation) => {
+    if (!reservation?.id) return;
+    setResas((l) =>
+      l.some((r) => r.id === reservation.id)
+        ? l.map((r) => (r.id === reservation.id ? reservation : r))
+        : [reservation, ...l]
+    );
   };
 
-  const supprimerVehicule = (v) => {
+  /* ---------- Actions véhicules ---------- */
+  const payloadVehicule = (data) => {
+    const marque = marques.find((m) => m.nom === data.marque);
+    const categorie = categories.find((c) => c.nom === data.categorie);
+    const payload = {
+      modele: data.modele,
+      matricule: data.matricule,
+      prix_jour: data.prix_jour,
+      caution: data.caution,
+      etat_code: CODE_ETAT[data.etat] || data.etat,
+      kilometrage: data.kilometrage,
+      type_carburant_code: CODE_CARBURANT[data.type_carburant] || data.type_carburant,
+      boite_vitesse_code: CODE_BOITE[data.boite_vitesse] || data.boite_vitesse,
+      type_voiture: data.type_voiture,
+      image_url: data.image_url,
+      description: data.description,
+    };
+    if (marque) payload.marque_id = marque.id;
+    else if (data.marque) payload.marque = data.marque;
+    if (categorie) payload.categorie_id = categorie.id;
+    else if (data.categorie) payload.categorie = data.categorie;
+    return payload;
+  };
+
+  const enregistrerVehicule = async (data) => {
+    const edition = Boolean(modale?.vehicule);
+    const payload = payloadVehicule(data);
+    const reponse = edition
+      ? await modifierVehiculeAdmin(modale.vehicule.id, payload)
+      : await creerVehiculeAdmin(payload);
+    if (reponse?.vehicule) remplacerVehicule(reponse.vehicule);
+    fermerModale();
+    notifier(reponse?.message || `Véhicule ${data.modele} ${edition ? "mis à jour" : "ajouté à la flotte"}.`);
+    rafraichirApresMutation();
+  };
+
+  const supprimerVehicule = async (v) => {
+    const reponse = await supprimerVehiculeAdmin(v.id);
     setVehicules((l) => l.filter((x) => x.id !== v.id));
-    notifier(`Véhicule ${v.modele} supprimé de la flotte.`);
+    notifier(reponse?.message || `Véhicule ${v.modele} supprimé de la flotte.`);
+    rafraichirApresMutation();
   };
 
   /* ---------- Actions comptes ---------- */
-  const enregistrerUtilisateur = (data) => {
+  const enregistrerUtilisateur = async (data) => {
     if (!modale?.utilisateur && data.role === "Client") {
-      return notifier("Les comptes clients sont créés depuis l’espace employé.");
+      throw new Error("Les comptes clients sont créés depuis l’espace employé.");
     }
-    if (modale?.utilisateur) {
-      setUtilisateurs((l) => l.map((u) => (u.id === modale.utilisateur.id ? { ...u, ...data } : u)));
-      notifier(`Compte de ${data.nom} mis à jour.`);
-    } else {
-      setUtilisateurs((l) => [
-        {
-          id: nouvelId("usr"),
-          nom: data.nom,
-          email: data.email,
-          tel: data.tel,
-          role: data.role,
-          statut: data.statut,
-          cree: aujourdhui(),
-        },
-        ...l,
-      ]);
-      notifier(`Compte ${data.role.toLowerCase()} créé pour ${data.nom}.`);
-    }
+    const edition = Boolean(modale?.utilisateur);
+    const payload = {
+      nom: data.nom,
+      email: data.email,
+      tel: data.tel,
+      role: data.role,
+      statut: data.statut,
+    };
+    if (data.mdp) payload.mdp = data.mdp;
+    const reponse = edition
+      ? await modifierUtilisateurAdmin(modale.utilisateur.id, payload)
+      : await creerUtilisateurAdmin(payload);
+    if (reponse?.utilisateur) remplacerUtilisateur(reponse.utilisateur);
     fermerModale();
-  };
-
-  const basculerUtilisateur = (u) => {
-    if (u.role === "Administrateur" && u.statut === "Actif") {
-      const admins = utilisateurs.filter((x) => x.role === "Administrateur" && x.statut === "Actif");
-      if (admins.length <= 1) return notifier("Impossible de désactiver le dernier administrateur actif.");
-    }
-    setUtilisateurs((l) =>
-      l.map((x) => (x.id === u.id ? { ...x, statut: x.statut === "Actif" ? "Inactif" : "Actif" } : x))
+    notifier(
+      reponse?.message ||
+        (edition ? `Compte de ${data.nom} mis à jour.` : `Compte ${data.role.toLowerCase()} créé pour ${data.nom}.`)
     );
-    notifier(`Compte de ${u.nom} ${u.statut === "Actif" ? "désactivé" : "réactivé"}.`);
+    rafraichirApresMutation();
   };
 
-  const supprimerUtilisateur = (u) => {
-    if (u.role === "Administrateur" && utilisateurs.filter((x) => x.role === "Administrateur").length <= 1) {
-      return notifier("Impossible de supprimer le dernier administrateur.");
+  const basculerUtilisateur = async (u) => {
+    if (actionEnCours) return;
+    setActionEnCours(true);
+    try {
+      const reponse = await basculerUtilisateurAdmin(u.id);
+      if (reponse?.utilisateur) remplacerUtilisateur(reponse.utilisateur);
+      notifier(reponse?.message || `Compte de ${u.nom} ${u.statut === "Actif" ? "désactivé" : "réactivé"}.`);
+      rafraichirApresMutation();
+    } catch (err) {
+      notifier(messageErreurAdmin(err, "Impossible de modifier ce compte."));
+    } finally {
+      setActionEnCours(false);
     }
+  };
+
+  const supprimerUtilisateur = async (u) => {
+    const reponse = await supprimerUtilisateurAdmin(u.id);
     setUtilisateurs((l) => l.filter((x) => x.id !== u.id));
-    notifier(`Compte de ${u.nom} supprimé.`);
+    notifier(reponse?.message || `Compte de ${u.nom} supprimé.`);
+    rafraichirApresMutation();
   };
 
   /* ---------- Actions catégories / marques ---------- */
-  const enregistrerTaxonomie = (data) => {
-    if (modale?.taxo === "categorie") {
-      if (modale.item) {
-        const ancien = modale.item.nom;
-        setCategories((l) => l.map((c) => (c.id === modale.item.id ? { ...c, ...data } : c)));
-        setVehicules((l) => l.map((v) => (v.categorie === ancien ? { ...v, categorie: data.nom } : v)));
-        notifier(`Catégorie ${data.nom} mise à jour.`);
-      } else {
-        setCategories((l) => [...l, { ...data, id: nouvelId("cat") }]);
-        notifier(`Catégorie ${data.nom} ajoutée.`);
-      }
-    } else if (modale.item) {
-      const ancien = modale.item.nom;
-      setMarques((l) => l.map((m) => (m.id === modale.item.id ? { ...m, ...data } : m)));
-      setVehicules((l) => l.map((v) => (v.marque === ancien ? { ...v, marque: data.nom } : v)));
-      notifier(`Marque ${data.nom} mise à jour.`);
+  const enregistrerTaxonomie = async (data) => {
+    const type = modale?.taxo;
+    const edition = Boolean(modale?.item);
+    if (type === "categorie") {
+      const payload = { nom: data.nom, description: data.description, caution: data.caution };
+      const reponse = edition
+        ? await modifierCategorieAdmin(modale.item.id, payload)
+        : await creerCategorieAdmin(payload);
+      if (reponse?.categorie) remplacerCategorie(reponse.categorie);
+      notifier(reponse?.message || `Catégorie ${data.nom} ${edition ? "mise à jour" : "ajoutée"}.`);
     } else {
-      setMarques((l) => [...l, { ...data, id: nouvelId("mar") }]);
-      notifier(`Marque ${data.nom} ajoutée.`);
+      const payload = { nom: data.nom, pays: data.pays };
+      const reponse = edition
+        ? await modifierMarqueAdmin(modale.item.id, payload)
+        : await creerMarqueAdmin(payload);
+      if (reponse?.marque) remplacerMarque(reponse.marque);
+      notifier(reponse?.message || `Marque ${data.nom} ${edition ? "mise à jour" : "ajoutée"}.`);
     }
     fermerModale();
+    rafraichirApresMutation();
   };
 
-  const supprimerTaxonomie = (type, item) => {
-    const utilise = vehicules.some((v) => (type === "categorie" ? v.categorie === item.nom : v.marque === item.nom));
-    if (utilise) {
-      return notifier(`Impossible de supprimer « ${item.nom} » : des véhicules l’utilisent encore.`);
-    }
+  const supprimerTaxonomie = async (type, item) => {
+    const reponse =
+      type === "categorie" ? await supprimerCategorieAdmin(item.id) : await supprimerMarqueAdmin(item.id);
     if (type === "categorie") setCategories((l) => l.filter((c) => c.id !== item.id));
     else setMarques((l) => l.filter((m) => m.id !== item.id));
-    notifier(`${type === "categorie" ? "Catégorie" : "Marque"} ${item.nom} supprimée.`);
+    notifier(reponse?.message || `${type === "categorie" ? "Catégorie" : "Marque"} ${item.nom} supprimée.`);
+    rafraichirApresMutation();
   };
 
   /* ---------- Actions cautions ---------- */
-  const enregistrerCaution = (data) => {
-    if (modale?.caution) {
-      setCautions((l) => l.map((c) => (c.id === modale.caution.id ? { ...c, ...data } : c)));
-      notifier(`Caution ${data.dossier} mise à jour.`);
-    } else {
-      setCautions((l) => [{ ...data, id: nouvelId("cau") }, ...l]);
-      notifier(`Caution de ${data.client} enregistrée.`);
-    }
+  const enregistrerCaution = async (data) => {
+    const edition = Boolean(modale?.caution);
+    const payload = edition
+      ? { montant: data.montant, statut: data.statut, date: data.date, note: data.note }
+      : {
+          dossier: data.dossier,
+          montant: data.montant,
+          statut: data.statut,
+          date: data.date,
+          note: data.note,
+        };
+    const reponse = edition
+      ? await modifierCautionAdmin(modale.caution.id, payload)
+      : await creerCautionAdmin(payload);
+    if (reponse?.caution) remplacerCaution(reponse.caution);
     fermerModale();
+    notifier(reponse?.message || `Caution ${data.dossier} ${edition ? "mise à jour" : "enregistrée"}.`);
+    rafraichirApresMutation();
   };
 
-  const changerCaution = (c, statut, note) => {
-    setCautions((l) => l.map((x) => (x.id === c.id ? { ...x, statut, note: note ?? x.note } : x)));
-    notifier(`Caution ${c.dossier} : ${statut.toLowerCase()}.`);
+  const changerCaution = async (c, statut, note) => {
+    if (actionEnCours) return;
+    setActionEnCours(true);
+    try {
+      const reponse = await changerStatutCautionAdmin(c.id, statut, note);
+      if (reponse?.caution) remplacerCaution(reponse.caution);
+      notifier(reponse?.message || `Caution ${c.dossier} : ${statut.toLowerCase()}.`);
+      rafraichirApresMutation();
+    } catch (err) {
+      notifier(messageErreurAdmin(err, "Impossible de modifier cette caution."));
+    } finally {
+      setActionEnCours(false);
+    }
   };
 
-  const supprimerCaution = (c) => {
+  const supprimerCaution = async (c) => {
+    const reponse = await supprimerCautionAdmin(c.id);
     setCautions((l) => l.filter((x) => x.id !== c.id));
-    notifier(`Caution ${c.dossier} supprimée.`);
+    notifier(reponse?.message || `Caution ${c.dossier} supprimée.`);
+    rafraichirApresMutation();
   };
 
   /* ---------- Actions pénalités ---------- */
-  const enregistrerPenalite = (data) => {
-    if (modale?.penalite) {
-      setPenalites((l) => l.map((p) => (p.id === modale.penalite.id ? { ...p, ...data } : p)));
-      notifier(`Pénalité ${data.dossier} mise à jour.`);
-    } else {
-      setPenalites((l) => [{ ...data, id: nouvelId("pen") }, ...l]);
-      notifier(`Pénalité de ${data.client} enregistrée.`);
-    }
+  const enregistrerPenalite = async (data) => {
+    const edition = Boolean(modale?.penalite);
+    const payload = edition
+      ? {
+          joursRetard: data.joursRetard,
+          taux: data.taux,
+          statut: data.statut,
+          date: data.date,
+          note: data.note,
+        }
+      : {
+          dossier: data.dossier,
+          joursRetard: data.joursRetard,
+          taux: data.taux,
+          statut: data.statut,
+          date: data.date,
+          note: data.note,
+        };
+    const reponse = edition
+      ? await modifierPenaliteAdmin(modale.penalite.id, payload)
+      : await creerPenaliteAdmin(payload);
+    if (reponse?.penalite) remplacerPenalite(reponse.penalite);
     fermerModale();
+    notifier(reponse?.message || `Pénalité ${data.dossier} ${edition ? "mise à jour" : "enregistrée"}.`);
+    rafraichirApresMutation();
   };
 
-  const supprimerPenalite = (p) => {
+  const changerStatutPenalite = async (p, statut) => {
+    if (actionEnCours) return;
+    setActionEnCours(true);
+    try {
+      const reponse = await changerStatutPenaliteAdmin(p.id, statut);
+      if (reponse?.penalite) remplacerPenalite(reponse.penalite);
+      notifier(reponse?.message || `Pénalité ${p.dossier} : ${statut.toLowerCase()}.`);
+      rafraichirApresMutation();
+    } catch (err) {
+      notifier(messageErreurAdmin(err, "Impossible de modifier cette pénalité."));
+    } finally {
+      setActionEnCours(false);
+    }
+  };
+
+  const supprimerPenalite = async (p) => {
+    const reponse = await supprimerPenaliteAdmin(p.id);
     setPenalites((l) => l.filter((x) => x.id !== p.id));
-    notifier(`Pénalité ${p.dossier} supprimée.`);
+    notifier(reponse?.message || `Pénalité ${p.dossier} supprimée.`);
+    rafraichirApresMutation();
   };
 
-  const appliquerTaux = (e) => {
+  const appliquerTaux = async (e) => {
     e.preventDefault();
     const valeur = Number(tauxSaisi);
     if (!Number.isFinite(valeur) || valeur < 0) return notifier("Le taux doit être un nombre positif.");
-    setTaux(valeur);
-    notifier(`Taux de pénalité fixé à ${valeur}.`);
+    if (tauxEnCours) return;
+    setTauxEnCours(true);
+    try {
+      const reponse = await modifierTauxPenaliteAdmin(valeur);
+      const applique = Number(reponse?.taux_penalite ?? reponse?.parametres?.taux_penalite ?? valeur);
+      const tauxFinal = Number.isFinite(applique) ? applique : valeur;
+      setTaux(tauxFinal);
+      setTauxSaisi(String(tauxFinal));
+      notifier(reponse?.message || `Taux de pénalité fixé à ${valeur}.`);
+      rafraichirApresMutation();
+    } catch (err) {
+      notifier(messageErreurAdmin(err, "Impossible d’enregistrer le taux de pénalité."));
+    } finally {
+      setTauxEnCours(false);
+    }
   };
 
   /* ---------- Actions réservations ---------- */
-  const changerStatutResa = (id, statut) => {
-    setResas((l) => l.map((r) => (r.id === id ? { ...r, statut } : r)));
-    notifier(`Réservation ${resas.find((r) => r.id === id)?.dossier ?? ""} : ${LIBELLES[statut].toLowerCase()}.`);
+  const changerStatutResa = async (r, statut) => {
+    if (actionEnCours || statut === r.statut) return;
+    setActionEnCours(true);
+    try {
+      const reponse = await changerStatutReservationAdmin(r.id, statut);
+      if (reponse?.reservation) remplacerReservation(reponse.reservation);
+      notifier(reponse?.message || `Réservation ${r.dossier} : ${(LIBELLES[statut] || statut).toLowerCase()}.`);
+      rafraichirApresMutation();
+    } catch (err) {
+      notifier(messageErreurAdmin(err, "Impossible de modifier le statut de la réservation."));
+    } finally {
+      setActionEnCours(false);
+    }
   };
 
-  const supprimerResa = (r) => {
+  const supprimerResa = async (r) => {
+    const reponse = await supprimerReservationAdmin(r.id);
     setResas((l) => l.filter((x) => x.id !== r.id));
-    notifier(`Réservation ${r.dossier} supprimée.`);
+    notifier(reponse?.message || `Réservation ${r.dossier} supprimée.`);
+    rafraichirApresMutation();
   };
 
-  const ajouterResa = (data) => {
-    const dossier = `R-${2050 + resas.length}`;
-    setResas((l) => [
-      {
-        id: nouvelId("res"),
-        dossier,
-        client: data.client,
-        tel: data.tel,
-        vehiculeId: data.vehiculeId,
-        debut: data.debut,
-        fin: data.fin,
-        options: [],
-        montant: data.montant,
-        statut: data.statut,
-      },
-      ...l,
-    ]);
-    notifier(`Réservation ${dossier} créée.`);
+  const ajouterResa = async (data) => {
+    const payload = {
+      vehicule_id: data.vehiculeId,
+      date_debut: data.debut,
+      date_fin_prevue: data.fin,
+      statut: data.statut,
+      client: data.client,
+      tel: data.tel,
+    };
+    const reponse = await creerReservationAdmin(payload);
+    if (reponse?.reservation) remplacerReservation(reponse.reservation);
     fermerModale();
+    notifier(reponse?.message || `Réservation ${reponse?.reservation?.dossier || ""} créée.`);
+    rafraichirApresMutation();
   };
 
   /* ---------- Chiffres ---------- */
-  const revenusAnnee = FINANCES_MENSUELLES.reduce((s, m) => s + m.revenus, 0);
-  const locationsAnnee = FINANCES_MENSUELLES.reduce((s, m) => s + m.locations, 0);
-  const penalitesPayees = penalites.filter((p) => p.statut === "Payée").reduce((s, p) => s + p.montant, 0);
+  const financesAffichees = Array.isArray(finances) ? finances : [];
+  const revenusAnnee = financesAffichees.reduce((s, m) => s + Number(m.revenus || 0), 0);
+  const locationsAnnee = financesAffichees.reduce((s, m) => s + Number(m.locations || 0), 0);
+  const penalitesPayees = penalites.filter((p) => p.statut === "Payée").reduce((s, p) => s + Number(p.montant || 0), 0);
   const financeTotale = revenusAnnee + penalitesPayees;
-  const meilleurMois = [...FINANCES_MENSUELLES].sort((a, b) => b.revenus - a.revenus)[0];
+  const meilleurMois =
+    [...financesAffichees].sort((a, b) => Number(b.revenus || 0) - Number(a.revenus || 0))[0] || {
+      mois: "—",
+      revenus: 0,
+    };
   const panierMoyen = locationsAnnee ? revenusAnnee / locationsAnnee : 0;
   const disponibles = vehicules.filter((v) => v.etat === "Disponible").length;
   const employes = utilisateurs.filter((u) => u.role === "Employé");
-  const cautionsDetenues = cautions.filter((c) => c.statut === "Encaissée").reduce((s, c) => s + c.montant, 0);
+  const cautionsDetenues = cautions
+    .filter((c) => c.statut === "Encaissée")
+    .reduce((s, c) => s + Number(c.montant || 0), 0);
   const penalitesAttente = penalites.filter((p) => p.statut === "À payer");
-  const penalitesAttenteTotal = penalitesAttente.reduce((s, p) => s + p.montant, 0);
+  const penalitesAttenteTotal = penalitesAttente.reduce((s, p) => s + Number(p.montant || 0), 0);
   const enAttenteResa = resas.filter((r) => r.statut === "enattente").length;
   const maintenance = vehicules.filter((v) => v.etat === "Maintenance");
   const cautionsARestituer = cautions.filter((c) => c.statut === "Encaissée");
   const nbAlertes = cautionsARestituer.length + penalitesAttente.length + maintenance.length;
 
   /* ---------- Données graphiques ---------- */
-  const moisAffiches = FINANCES_MENSUELLES.slice(-periode);
+  const moisAffiches = financesAffichees.slice(-periode);
   const labels = moisAffiches.map((m) => m.mois);
 
   const lineData = {
@@ -1081,7 +1507,7 @@ export default function AdminDashboard() {
     datasets: [
       {
         label: "Revenus locations",
-        data: moisAffiches.map((m) => m.revenus),
+        data: moisAffiches.map((m) => Number(m.revenus || 0)),
         borderColor: "#d72323",
         backgroundColor: "rgba(215, 35, 35, 0.12)",
         fill: true,
@@ -1095,7 +1521,7 @@ export default function AdminDashboard() {
       },
       {
         label: "Pénalités",
-        data: moisAffiches.map((m) => m.penalites),
+        data: moisAffiches.map((m) => Number(m.penalites || 0)),
         borderColor: "#3e3636",
         backgroundColor: "rgba(62, 54, 54, 0.08)",
         fill: true,
@@ -1110,10 +1536,12 @@ export default function AdminDashboard() {
     ],
   };
 
-  const topVehicules = useMemo(
-    () => [...vehicules].sort((a, b) => (b.locations || 0) - (a.locations || 0)).slice(0, 5),
-    [vehicules]
-  );
+  const topVehicules = useMemo(() => {
+    if (Array.isArray(topVehiculesServeur) && topVehiculesServeur.length) {
+      return topVehiculesServeur.slice(0, 5);
+    }
+    return [...vehicules].sort((a, b) => (b.locations || 0) - (a.locations || 0)).slice(0, 5);
+  }, [topVehiculesServeur, vehicules]);
 
   const doughnutData = {
     labels: topVehicules.map((v) => v.modele),
@@ -1134,7 +1562,7 @@ export default function AdminDashboard() {
       {
         type: "bar",
         label: "Locations",
-        data: moisAffiches.map((m) => m.locations),
+        data: moisAffiches.map((m) => Number(m.locations || 0)),
         backgroundColor: "rgba(215, 35, 35, 0.82)",
         hoverBackgroundColor: "#d72323",
         borderRadius: 7,
@@ -1145,7 +1573,7 @@ export default function AdminDashboard() {
       {
         type: "line",
         label: "Revenus (DH)",
-        data: moisAffiches.map((m) => m.revenus),
+        data: moisAffiches.map((m) => Number(m.revenus || 0)),
         borderColor: "#3e3636",
         backgroundColor: "rgba(62, 54, 54, 0.1)",
         fill: true,
@@ -1354,7 +1782,7 @@ export default function AdminDashboard() {
             ["confirmee", "Confirmées"],
             ["encours", "En location"],
             ["terminee", "Terminées"],
-            ["annulee", "Refusées"],
+            ["annulee", "Annulées"],
           ].map(([k, l]) => (
             <button key={k} className={filtreResa === k ? "actif" : ""} onClick={() => setFiltreResa(k)}>
               {l} ({k === "Toutes" ? resas.length : resas.filter((r) => r.statut === k).length})
@@ -1419,7 +1847,8 @@ export default function AdminDashboard() {
                         <select
                           className="a-select-mini"
                           value={r.statut}
-                          onChange={(e) => changerStatutResa(r.id, e.target.value)}
+                          onChange={(e) => changerStatutResa(r, e.target.value)}
+                          disabled={actionEnCours}
                           aria-label={`Statut de ${r.dossier}`}
                         >
                           {Object.entries(LIBELLES).map(([k, l]) => (
@@ -1581,7 +2010,7 @@ export default function AdminDashboard() {
                   <small>{c.description}</small>
                   <span>Caution par défaut : {dh(c.caution)}</span>
                 </div>
-                <Pill ton="neutre">{nbVehicules(c.nom)} véhicule(s)</Pill>
+                <Pill ton="neutre">{c.nb_vehicules ?? nbVehicules(c.nom)} véhicule(s)</Pill>
                 <div className="a-actions">
                   <button
                     className="btn petit fonce a-btn-mini"
@@ -1626,7 +2055,7 @@ export default function AdminDashboard() {
                   <b>{m.nom}</b>
                   <small>Origine : {m.pays}</small>
                 </div>
-                <Pill ton="neutre">{nbMarque(m.nom)} véhicule(s)</Pill>
+                <Pill ton="neutre">{m.nb_vehicules ?? nbMarque(m.nom)} véhicule(s)</Pill>
                 <div className="a-actions">
                   <button
                     className="btn petit fonce a-btn-mini"
@@ -1810,12 +2239,14 @@ export default function AdminDashboard() {
                         <>
                           <button
                             className="btn petit a-btn-mini"
+                            disabled={actionEnCours}
                             onClick={() => changerCaution(c, "Restituée", "Restitution intégrale")}
                           >
                             Restituer
                           </button>
                           <button
                             className="btn petit a-btn-danger"
+                            disabled={actionEnCours}
                             onClick={() => changerCaution(c, "Retenue", c.note || "Retenue après état des lieux")}
                           >
                             Retenir
@@ -1875,7 +2306,9 @@ export default function AdminDashboard() {
               onChange={(e) => setTauxSaisi(e.target.value)}
             />
           </label>
-          <button className="btn petit">Enregistrer le taux</button>
+          <button type="submit" className="btn petit" disabled={tauxEnCours}>
+            {tauxEnCours ? "Enregistrement…" : "Enregistrer le taux"}
+          </button>
         </form>
       </section>
 
@@ -1937,10 +2370,8 @@ export default function AdminDashboard() {
                       {p.statut === "À payer" && (
                         <button
                           className="btn petit a-btn-mini"
-                          onClick={() => {
-                            setPenalites((l) => l.map((x) => (x.id === p.id ? { ...x, statut: "Payée" } : x)));
-                            notifier(`Pénalité ${p.dossier} encaissée.`);
-                          }}
+                          disabled={actionEnCours}
+                          onClick={() => changerStatutPenalite(p, "Payée")}
                         >
                           Encaisser
                         </button>
@@ -2037,7 +2468,11 @@ export default function AdminDashboard() {
               </div>
             </div>
             <div className="a-chart a-chart--doughnut">
-              <Doughnut data={doughnutData} options={DOUGHNUT_OPTIONS} />
+              {topVehicules.some((v) => v.locations > 0) ? (
+                <Doughnut data={doughnutData} options={DOUGHNUT_OPTIONS} />
+              ) : (
+                <p className="d-vide">Aucune location enregistrée pour le moment.</p>
+              )}
             </div>
           </section>
         </div>
@@ -2062,9 +2497,12 @@ export default function AdminDashboard() {
               <tbody>
                 {moisAffiches.map((m, i) => {
                   const precedent = moisAffiches[i - 1];
-                  const evolution = precedent ? ((m.revenus - precedent.revenus) / precedent.revenus) * 100 : null;
+                  const evolution =
+                    precedent && Number(precedent.revenus) > 0
+                      ? ((Number(m.revenus) - Number(precedent.revenus)) / Number(precedent.revenus)) * 100
+                      : null;
                   return (
-                    <tr key={m.mois}>
+                    <tr key={m.mois_cle || `${m.mois}-${i}`}>
                       <td>
                         <b>{m.mois}</b>
                       </td>
@@ -2105,6 +2543,29 @@ export default function AdminDashboard() {
     );
   };
 
+  if (!pret || (chargement && !erreurChargement)) {
+    return (
+      <div className={`dash a-admin${reduit ? " reduit" : ""}`}>
+        <div className="d-chargement" role="status">
+          Chargement de l’espace administrateur…
+        </div>
+      </div>
+    );
+  }
+
+  if (erreurChargement) {
+    return (
+      <div className="dash a-admin">
+        <div className="d-erreur-page" role="alert">
+          <p>{erreurChargement}</p>
+          <button type="button" className="btn" onClick={() => chargerDonnees()}>
+            Réessayer
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const VUES = {
     apercu: Apercu,
     reservations: Reservations,
@@ -2129,6 +2590,7 @@ export default function AdminDashboard() {
           SMC <b>CAR</b>
         </Link>
         <p className="a-side-titre">Administration</p>
+        <button type="button" className="d-collapse" onClick={() => setReduit(r=>!r)} aria-label="Réduire le menu" title="Réduire">{reduit ? "»" : "«"}</button>
         <nav>
           {Object.entries(TITRES).map(([k, l]) => (
             <button key={k} className={vue === k ? "actif" : ""} onClick={() => aller(k)}>
@@ -2142,9 +2604,9 @@ export default function AdminDashboard() {
         </nav>
         <div className="d-bas">
           <div className="d-profil">
-            <span aria-hidden="true">IC</span>
+            <span aria-hidden="true">{initiales(utilisateur?.nom)}</span>
             <div>
-              <b>Ibrahim Challal</b>
+              <b>{utilisateur?.nom || "Administrateur"}</b>
               <small>Administrateur</small>
             </div>
           </div>
@@ -2153,7 +2615,8 @@ export default function AdminDashboard() {
             className="d-deconnexion"
             onClick={() => {
               setMenu(false);
-              navigate("/connexion");
+              logout();
+              navigate("/connexion", { replace: true });
             }}
           >
             <Icon name="logout" width="17" height="17" /> Se déconnecter
@@ -2279,7 +2742,12 @@ export default function AdminDashboard() {
           fermer={fermerModale}
           large
         >
-          <FormCaution initial={modale.caution} vehicules={vehicules} enregistrer={enregistrerCaution} />
+          <FormCaution
+            initial={modale.caution}
+            vehicules={vehicules}
+            reservations={resas}
+            enregistrer={enregistrerCaution}
+          />
         </Modale>
       )}
 
@@ -2292,6 +2760,7 @@ export default function AdminDashboard() {
           <FormPenalite
             initial={modale.penalite}
             vehicules={vehicules}
+            reservations={resas}
             taux={taux}
             enregistrer={enregistrerPenalite}
           />
@@ -2307,20 +2776,7 @@ export default function AdminDashboard() {
       {modale?.type === "confirmation" && (
         <Modale titre={modale.titre} fermer={fermerModale}>
           <p>{modale.message}</p>
-          <div className="d-modal-actions">
-            <button className="btn fonce" onClick={fermerModale}>
-              Annuler
-            </button>
-            <button
-              className="btn"
-              onClick={() => {
-                modale.action();
-                fermerModale();
-              }}
-            >
-              Confirmer la suppression
-            </button>
-          </div>
+          <ConfirmationModale action={modale.action} fermer={fermerModale} />
         </Modale>
       )}
 

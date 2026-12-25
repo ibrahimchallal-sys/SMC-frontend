@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout.jsx";
 import Champ from "../components/Champ.jsx";
 import { Icon } from "../components/Icon.jsx";
+import { cheminRetour, destinationApresAuth, register } from "../api/auth.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const TEL_RE = /^(?:(?:\+|00)212|0)[5-7]\d{8}$/;
@@ -32,6 +33,9 @@ const initialesDe = (nom) =>
     .join("");
 
 export default function Inscription() {
+  const [searchParams] = useSearchParams();
+  const redirect = cheminRetour(searchParams.get("redirect"));
+  const lienConnexion = redirect ? `/connexion?redirect=${encodeURIComponent(redirect)}` : "/connexion";
   const [etape, setEtape] = useState(1);
   const [form, setForm] = useState({
     nom: "",
@@ -46,6 +50,9 @@ export default function Inscription() {
   const [voirConfirm, setVoirConfirm] = useState(false);
   const [cgu, setCgu] = useState(false);
   const [cree, setCree] = useState(false);
+  const [utilisateur, setUtilisateur] = useState(null);
+  const [enCours, setEnCours] = useState(false);
+  const [erreurServeur, setErreurServeur] = useState("");
 
   useEffect(() => {
     document.title = "Inscription — SMC CAR";
@@ -87,24 +94,50 @@ export default function Inscription() {
     if (Object.keys(err).length === 0) setEtape(2);
   };
 
-  const validerEtape2 = () => {
+  const validerEtape2 = async () => {
     const err = {};
     if (!solide) err.password = "8 caractères minimum, avec au moins 3 critères validés.";
     if (!form.confirm) err.confirm = "Confirmez votre mot de passe.";
     else if (form.confirm !== form.password) err.confirm = "Les mots de passe ne correspondent pas.";
     if (!cgu) err.cgu = "Vous devez accepter les conditions pour créer votre compte.";
     setErreurs(err);
-    if (Object.keys(err).length === 0) setCree(true);
+    if (Object.keys(err).length > 0) return;
+
+    setEnCours(true);
+    setErreurServeur("");
+    try {
+      const { utilisateur: compte } = await register({
+        nom: form.nom.trim(),
+        email: form.email.trim(),
+        telephone: form.telephone.replace(/[\s.-]/g, ""),
+        password: form.password,
+      });
+      setUtilisateur(compte);
+      setCree(true);
+    } catch (error) {
+      const details = error?.response?.data?.errors;
+      if (details?.email) {
+        setEtape(1);
+        setErreurs({ email: String(details.email) });
+        setErreurServeur("");
+      } else {
+        setErreurServeur(error?.response?.data?.error || error?.message || "Impossible de créer le compte.");
+      }
+    } finally {
+      setEnCours(false);
+    }
   };
 
   const soumettre = (e) => {
     e.preventDefault();
+    if (enCours) return;
     if (etape === 1) validerEtape1();
     else validerEtape2();
   };
 
   const retourEtape1 = () => {
     setErreurs({});
+    setErreurServeur("");
     setEtape(1);
   };
 
@@ -138,15 +171,16 @@ export default function Inscription() {
             Bienvenue à bord{prenom ? `, ${prenom}` : ""} <em>!</em>
           </h2>
           <p>
-            Votre compte SMC CAR est prêt (démonstration). Vous bénéficiez de −20 % sur votre première location et de 250
-            points de fidélité offerts.
+            Votre compte SMC CAR est prêt. Vous bénéficiez de −20 % sur votre première location et de 250 points de
+            fidélité offerts.
           </p>
           <div className="auth-succes-actions">
-            <Link to="/voitures" className="btn">
-              Choisir ma voiture <Icon name="arrow" width="18" height="18" />
+            <Link to={destinationApresAuth(utilisateur, redirect)} className="btn">
+              {redirect ? "Continuer ma réservation" : "Accéder à mon espace"}{" "}
+              <Icon name="arrow" width="18" height="18" />
             </Link>
-            <Link to="/connexion" className="btn ligne">
-              Se connecter
+            <Link to="/voitures" className="btn ligne">
+              Voir les voitures
             </Link>
           </div>
         </div>
@@ -340,24 +374,30 @@ export default function Inscription() {
                   )}
                 </div>
 
+                {erreurServeur && (
+                  <p className="champ-erreur" role="alert">
+                    {erreurServeur}
+                  </p>
+                )}
+
                 <div className="auth-double">
-                  <button type="button" className="btn ligne" onClick={retourEtape1}>
+                  <button type="button" className="btn ligne" onClick={retourEtape1} disabled={enCours}>
                     <Icon name="back" width="17" height="17" /> Retour
                   </button>
-                  <button type="submit" className="btn">
-                    <Icon name="check" width="17" height="17" /> Créer mon compte
+                  <button type="submit" className="btn" disabled={enCours}>
+                    <Icon name="check" width="17" height="17" /> {enCours ? "Création…" : "Créer mon compte"}
                   </button>
                 </div>
               </div>
             )}
 
             <p className="auth-bascule">
-              Déjà inscrit ? <Link to="/connexion">Se connecter</Link>
+              Déjà inscrit ? <Link to={lienConnexion}>Se connecter</Link>
             </p>
 
             <p className="auth-note">
               <Icon name="shield" width="16" height="16" />
-              <span>Démonstration : le compte est créé localement, aucune donnée n’est envoyée.</span>
+              <span>Vos informations sont envoyées de façon sécurisée et votre mot de passe est chiffré côté serveur.</span>
             </p>
           </form>
         </>

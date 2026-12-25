@@ -1,6 +1,19 @@
+/* ---------- Animations ---------- */
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Mise en page globale ---------- */
 .dash {
+  transition: grid-template-columns .35s cubic-bezier(.4,0,.2,1);
   --fond: color-mix(in srgb, var(--charbon) 7%, var(--clair));
-  --trait: color-mix(in srgb, var(--charbon) 18%, transparent);
+  --trait: color-mix(in srgb, var(--charbon) 12%, transparent);
   display: grid;
   grid-template-columns: 250px 1fr;
   min-height: 100svh;
@@ -22,16 +35,34 @@
   background: var(--noir);
   color: var(--clair);
 }
+.dash.reduit { grid-template-columns: 68px 1fr; }
+.dash.reduit .d-side { padding-inline: .5rem; align-items: center; }
+.dash.reduit .d-logo { font-size: 0; }
+.dash.reduit .d-logo::after { content: "S"; font-size: 1.9rem; font-family: var(--heading); font-weight: 800; color: var(--clair); }
+.dash.reduit .a-side-titre { display: none; }
+.dash.reduit .d-side nav button { justify-content: center; padding-inline: .5rem; font-size: 0; color: #ffffff; }
+.dash.reduit .d-side .d-collapse { color: #ffffff; background: color-mix(in srgb, #ffffff 20%, transparent); }
+.dash.reduit .d-side nav button .d-n { font-size: .72rem; }
+.dash.reduit .d-profil div { display: none; }
+.dash.reduit .d-profil { justify-content: center; }
+.dash.reduit .d-deconnexion { font-size: 0; }
+.d-side .d-collapse { align-self: flex-end; border: 0; background: color-mix(in srgb, var(--clair) 12%, transparent); color: #ffffff; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; display: grid; place-items: center; font-size: .9rem; transition: transform .3s; }
+.d-side .d-collapse:hover { background: var(--rouge); }
 .d-logo { font-family: var(--heading); font-weight: 800; font-size: 1.9rem; text-decoration: none; padding-inline: .5rem; }
 .d-logo b { color: var(--rouge); }
 .d-side nav { display: grid; gap: .3rem; }
 .d-side nav button {
   padding: .75rem .9rem; border: 0; border-radius: 10px; background: transparent;
   color: color-mix(in srgb, var(--clair) 78%, transparent); text-align: left; font-weight: 600;
-  transition: background-color .2s, color .2s;
+  transition: background-color .2s, color .2s, transform .2s;
+  position: relative;
 }
-.d-side nav button:hover { background: color-mix(in srgb, var(--clair) 10%, transparent); color: var(--clair); }
+.d-side nav button:hover { background: color-mix(in srgb, var(--clair) 10%, transparent); color: var(--clair); transform: translateX(2px); }
 .d-side nav button.actif { background: var(--rouge); color: var(--clair); }
+.d-side nav button.actif::before {
+  content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 60%; border-radius: 0 3px 3px 0; background: var(--clair);
+}
 .d-profil { display: flex; align-items: center; gap: .7rem; margin-top: auto; padding: .8rem; border-radius: 12px; background: color-mix(in srgb, var(--clair) 8%, transparent); }
 .d-bas { display: grid; gap: .6rem; margin-top: auto; }
 .d-bas .d-profil { margin-top: 0; }
@@ -55,9 +86,9 @@
 .lien-n { border: 0; background: none; color: var(--rouge); font-weight: 700; padding: 0; }
 
 /* ---------- Contenu ---------- */
-.d-contenu { display: grid; gap: 1.4rem; padding: 2rem; max-width: 1200px; animation: popIn .3s ease both; }
-.d-carte { border-radius: var(--rayon); border: 1px solid var(--trait); background: var(--clair); padding: 1.3rem; transition: border-color .25s, box-shadow .25s; }
-.d-carte:hover { border-color: var(--rouge); box-shadow: var(--ombre); }
+.d-contenu { display: grid; gap: 1.4rem; padding: 2rem; max-width: 1200px; animation: popIn .4s cubic-bezier(.22,1,.36,1) both; }
+.d-carte { border-radius: var(--rayon); border: 1px solid var(--trait); background: var(--clair); padding: 1.3rem; transition: border-color .25s, box-shadow .25s, transform .25s; }
+.d-carte:hover { border-color: var(--rouge); box-shadow: var(--ombre); transform: translateY(-2px); }
 .d-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
 .d-kpi span { display: block; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--charbon); }
 .d-kpi strong { font-family: var(--heading); font-size: 2.4rem; }
@@ -141,6 +172,44 @@
 .facture td:last-child { text-align: right; white-space: nowrap; }
 .facture .tot td { font-weight: 700; font-size: 1.15rem; border-bottom: 0; }
 .d-toast { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 120; max-width: 340px; padding: 1rem 1.2rem; border-radius: 12px; border-left: 5px solid var(--rouge); background: var(--noir); color: var(--clair); box-shadow: var(--ombre); animation: popIn .3s ease both; }
+
+/* ---------- Chargement, erreur et mise en avant ---------- */
+.dash > .d-loading,
+.dash > .d-error {
+  grid-column: 1 / -1;
+}
+
+.d-loading {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 2rem;
+  color: var(--charbon);
+  font-weight: 600;
+  text-align: center;
+}
+
+.d-error {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1rem;
+  min-height: 100svh;
+  padding: 2rem;
+  color: var(--rouge);
+  font-weight: 600;
+  text-align: center;
+}
+
+.d-error p {
+  margin: 0;
+  max-width: 52ch;
+}
+
+.d-resa.nouvelle {
+  border-color: var(--rouge);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rouge) 22%, transparent);
+}
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {

@@ -4,9 +4,11 @@ import Home from "./Home.jsx";
 import APropos from "./APropos.jsx";
 import Vehicules from "./pages/Vehicules.jsx";
 import VehiculeDetail from "./pages/VehiculeDetail.jsx";
+import Reserver from "./pages/Reserver.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import Dashboard from "./DashboardClient.jsx";
 import EmployeDashboard from "./EmployeDashboard.jsx";
+import AiAssistant from "./components/AiAssistant.jsx";
 import "./pages/vehicules.css";
 import "./pages/auth.css";
 
@@ -38,10 +40,12 @@ function Contenu() {
           <Route path="/" element={<Home />} />
           <Route path="/voitures" element={<Vehicules />} />
           <Route path="/voitures/:id" element={<VehiculeDetail />} />
+          <Route path="/reserver/:vehiculeId" element={<Reserver />} />
           <Route path="/a-propos" element={<APropos />} />
           <Route path="/connexion" element={<Connexion />} />
           <Route path="/inscription" element={<Inscription />} />
-          <Route path="/DashboardClient" element={<Dashboard/>} />
+          <Route path="/client/:id" element={<Dashboard />} />
+          <Route path="/DashboardClient" element={<Dashboard />} />
           <Route path="/EmpoleyDashboard" element={<EmployeDashboard/>} />
           <Route path="/admin" element={<AdminDashboard/>} />
           <Route path="/DashboardAdmin" element={<AdminDashboard/>} />
@@ -56,6 +60,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Contenu />
+      <AiAssistant />
     </BrowserRouter>
   );
 }

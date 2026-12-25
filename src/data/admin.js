@@ -1,7 +1,7 @@
 // Données de démonstration de l'espace administrateur.
 // À remplacer plus tard par des appels à l'API Symfony (/api/utilisateurs, /api/cautions…).
 
-import { VEHICULES as FLOTTE } from "./vehicules.js";
+import { VEHICULES_DEMO as FLOTTE } from "./vehicules.js";
 
 export const TAUX_PENALITE = 1.5;
 

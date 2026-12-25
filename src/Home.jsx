@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import Header from "./components/Header.jsx";
 import Footer from "./components/Footer.jsx";
 import CarCard from "./components/CarCard.jsx";
 import Reveal from "./components/Reveal.jsx";
 import { Icon } from "./components/Icon.jsx";
-import { VEHICULES } from "./data/vehicules.js";
+import { fetchVehicules, messageErreurApi } from "./api/vehicules.js";
+import { espacePourRole, logout } from "./api/auth.js";
+import useUtilisateur from "./hooks/useUtilisateur.js";
 import "./Home.css";
 
 // Taux indicatifs (1 unité = x MAD). À remplacer par une API si besoin.
@@ -64,8 +66,6 @@ const dansNJours = (n) => {
   return d.toISOString().slice(0, 10);
 };
 
-const VOITURES_VEDETTES = VEHICULES.slice(0, 6);
-
 // Offre affichée uniquement à la première visite
 const premiereVisite = () => {
   try {
@@ -80,6 +80,8 @@ const premiereVisite = () => {
 };
 
 export default function Home() {
+  const navigate = useNavigate();
+  const utilisateur = useUtilisateur();
   const [devise, setDevise] = useState("MAD");
   const [menu, setMenu] = useState(false);
   const [modal, setModal] = useState(premiereVisite); // offre de bienvenue à la première visite
@@ -88,9 +90,32 @@ export default function Home() {
   const [message, setMessage] = useState("");
   const [r, setR] = useState({ lieu: "", retour: "", debut: dansNJours(2), hDebut: "10:00", fin: dansNJours(6), hFin: "10:00", age: "30+" });
 
+  // Flotte affichée en vitrine : les 6 premiers véhicules de la base de données.
+  const [vehicules, setVehicules] = useState([]);
+  const [chargementFlotte, setChargementFlotte] = useState(true);
+  const [erreurFlotte, setErreurFlotte] = useState("");
+
+  const chargerFlotte = useCallback(async () => {
+    setChargementFlotte(true);
+    setErreurFlotte("");
+    try {
+      const liste = await fetchVehicules({ limit: 6 });
+      setVehicules(liste);
+    } catch (e) {
+      setVehicules([]);
+      setErreurFlotte(messageErreurApi(e));
+    } finally {
+      setChargementFlotte(false);
+    }
+  }, []);
+
   useEffect(() => {
     document.title = "SMC CAR — Location de voitures au Maroc";
   }, []);
+
+  useEffect(() => {
+    chargerFlotte();
+  }, [chargerFlotte]);
 
   useEffect(() => {
     if (!menu) return undefined;
@@ -143,12 +168,32 @@ export default function Home() {
             </ul>
           )}
         </div>
-        <Link to="/connexion" className="lien demi">
-          Se connecter
-        </Link>
-        <Link to="/inscription" className="btn petit">
-          S’inscrire
-        </Link>
+        {utilisateur ? (
+          <>
+            <Link to={espacePourRole(utilisateur)} className="lien demi">
+              {utilisateur.nom?.trim().split(/\s+/)[0] || "Mon espace"}
+            </Link>
+            <button
+              type="button"
+              className="btn petit"
+              onClick={() => {
+                logout();
+                navigate("/");
+              }}
+            >
+              Se déconnecter
+            </button>
+          </>
+        ) : (
+          <>
+            <Link to="/connexion" className="lien demi">
+              Se connecter
+            </Link>
+            <Link to="/inscription" className="btn petit">
+              S’inscrire
+            </Link>
+          </>
+        )}
       </Header>
 
       <section className="hero">
@@ -222,17 +267,40 @@ export default function Home() {
             Voir toute la flotte <Icon name="arrow" width="16" height="16" />
           </Link>
         </Reveal>
-        <div className="flotte">
-          {VOITURES_VEDETTES.map((v, i) => (
-            <CarCard
-              key={v.id}
-              vehicule={v}
-              index={i}
-              prix={prix(v.prix_jour)}
-              extra={duree > 0 ? `${prix(v.prix_jour * duree)} pour ${duree} j` : undefined}
-            />
-          ))}
-        </div>
+        {chargementFlotte ? (
+          <div className="fl-vide" role="status" aria-live="polite">
+            <Icon name="car" width="40" height="40" />
+            <h2>Chargement de la flotte…</h2>
+            <p>Les voitures sont récupérées depuis la base de données.</p>
+          </div>
+        ) : erreurFlotte ? (
+          <div className="fl-vide" role="alert">
+            <Icon name="car" width="40" height="40" />
+            <h2>Impossible de charger les voitures</h2>
+            <p>{erreurFlotte}</p>
+            <button type="button" className="btn" onClick={chargerFlotte}>
+              Réessayer
+            </button>
+          </div>
+        ) : vehicules.length === 0 ? (
+          <div className="fl-vide">
+            <Icon name="car" width="40" height="40" />
+            <h2>Aucune voiture pour le moment</h2>
+            <p>La flotte sera bientôt disponible. Revenez un peu plus tard.</p>
+          </div>
+        ) : (
+          <div className="flotte">
+            {vehicules.map((v, i) => (
+              <CarCard
+                key={v.id}
+                vehicule={v}
+                index={i}
+                prix={prix(v.prix_jour)}
+                extra={duree > 0 ? `${prix(v.prix_jour * duree)} pour ${duree} j` : undefined}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       <section id="fidelite" className="section sombre">
@@ -273,7 +341,6 @@ export default function Home() {
         <div className="raisons">
           {RAISONS.map(([t, d], i) => (
             <Reveal key={t} delay={i * 80}>
-              <span className="raison-num">0{i + 1}</span>
               <h3>{t}</h3>
               <p>{d}</p>
             </Reveal>

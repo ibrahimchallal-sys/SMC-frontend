@@ -1,0 +1,813 @@
+/* ============================================================
+   Page de réservation / paiement : /reserver/:vehiculeId
+   Palette SMC CAR uniquement (noir, charbon, rouge, clair)
+   ============================================================ */
+.co-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--rouge) 8%, transparent), transparent 32rem),
+    radial-gradient(circle at 0% 100%, color-mix(in srgb, var(--charbon) 7%, transparent), transparent 28rem),
+    var(--clair);
+}
+
+.co-main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--largeur);
+  margin: 0 auto;
+  padding: clamp(1.2rem, 3vw, 2.2rem) 5vw clamp(2.6rem, 5vw, 4rem);
+}
+
+/* ---------- Fil d'Ariane + en-tête ---------- */
+.co-fil {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.1rem;
+  font-size: 0.86rem;
+  color: color-mix(in srgb, var(--charbon) 78%, transparent);
+}
+
+.co-fil a {
+  color: var(--charbon);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.co-fil a:hover {
+  color: var(--rouge);
+}
+
+.co-fil [aria-current="page"] {
+  color: var(--noir);
+  font-weight: 700;
+}
+
+.co-entete {
+  max-width: 760px;
+  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.co-entete h1 {
+  margin: 0.35rem 0 0.5rem;
+  font-family: var(--heading);
+  font-size: clamp(2.3rem, 5vw, 3.7rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: var(--noir);
+}
+
+.co-entete h1 em {
+  font-style: normal;
+  color: var(--rouge);
+}
+
+.co-entete > p {
+  max-width: 62ch;
+  color: var(--charbon);
+  font-size: 0.98rem;
+}
+
+.co-etapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.2rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--charbon) 55%, transparent);
+}
+
+.co-etapes li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.co-etapes li span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  font-size: 0.74rem;
+  letter-spacing: 0;
+}
+
+.co-etapes li.actif {
+  color: var(--rouge);
+}
+
+.co-etapes li.actif span {
+  background: var(--rouge);
+  border-color: var(--rouge);
+  color: var(--clair);
+}
+
+/* ---------- Grille principale ---------- */
+.co-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+  gap: clamp(1rem, 2vw, 1.5rem);
+  align-items: start;
+  margin-top: 1.6rem;
+}
+
+.co-col {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.co-bloc {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 2.2vw, 1.5rem);
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--charbon) 16%, transparent);
+  background: var(--clair);
+  box-shadow: 0 20px 44px -34px color-mix(in srgb, var(--noir) 55%, transparent);
+  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.co-bloc:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.co-bloc:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.co-bloc-tete {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.co-num {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--noir);
+  color: var(--clair);
+  font-family: var(--heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.co-bloc-tete h2 {
+  margin: 0.15rem 0 0.1rem;
+  font-family: var(--heading);
+  font-size: 1.5rem;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--noir);
+}
+
+.co-bloc-tete p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: color-mix(in srgb, var(--charbon) 82%, transparent);
+}
+
+/* ---------- Carte véhicule ---------- */
+.co-vehicule {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  padding: 0.85rem;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--charbon) 14%, transparent);
+  background: color-mix(in srgb, var(--noir) 3%, var(--clair));
+}
+
+.co-vehicule-visuel {
+  height: 118px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(150deg, var(--noir) 35%, color-mix(in srgb, var(--charbon) 85%, var(--noir)));
+}
+
+.co-vehicule-visuel img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.co-vehicule-visuel .car-fallback {
+  padding: 0.5rem;
+  font-size: 0.72rem;
+}
+
+.co-vehicule-visuel .car-fallback svg {
+  width: 34px;
+  height: 34px;
+}
+
+.co-vehicule-infos {
+  min-width: 0;
+}
+
+.co-vehicule-infos .co-surtitre {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rouge);
+}
+
+.co-vehicule-infos h3 {
+  margin: 0.15rem 0 0.25rem;
+  font-family: var(--heading);
+  font-size: 1.75rem;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--noir);
+}
+
+.co-vehicule-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--charbon);
+}
+
+.co-vehicule-pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.co-prix {
+  font-size: 0.95rem;
+  color: var(--charbon);
+}
+
+.co-prix strong {
+  font-family: var(--heading);
+  font-size: 1.35rem;
+  color: var(--rouge);
+}
+
+.co-lien {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--charbon);
+  text-decoration: none;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--charbon) 35%, transparent);
+}
+
+.co-lien:hover {
+  color: var(--rouge);
+  border-color: var(--rouge);
+}
+
+.co-alerte-vehicule {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--rouge) 11%, transparent);
+  color: var(--rouge);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* ---------- Champs de formulaire ---------- */
+.co-champs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.co-champs--trois {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr);
+}
+
+.co-champ {
+  display: grid;
+  gap: 0.32rem;
+  min-width: 0;
+}
+
+.co-champ--large {
+  grid-column: 1 / -1;
+}
+
+.co-champ label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--charbon);
+}
+
+.co-champ input,
+.co-champ select {
+  width: 100%;
+  height: 48px;
+  padding: 0 0.85rem;
+  border: 1.5px solid color-mix(in srgb, var(--charbon) 28%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--noir) 2%, var(--clair));
+  color: var(--noir);
+  font-family: var(--texte);
+  font-size: 0.97rem;
+  font-weight: 500;
+  appearance: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.co-champ select {
+  cursor: pointer;
+  padding-right: 2.2rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--charbon) 50%),
+    linear-gradient(135deg, var(--charbon) 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) 21px,
+    calc(100% - 13px) 21px;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+}
+
+.co-champ input:focus,
+.co-champ select:focus {
+  outline: none;
+  border-color: var(--rouge);
+  background-color: var(--clair);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rouge) 18%, transparent);
+}
+
+.co-champ input[aria-invalid="true"],
+.co-champ select[aria-invalid="true"] {
+  border-color: var(--rouge);
+}
+
+.co-champ-erreur {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--rouge);
+}
+
+.co-aide {
+  margin: 0;
+  font-size: 0.84rem;
+  color: color-mix(in srgb, var(--charbon) 78%, transparent);
+}
+
+/* ---------- Moyens de paiement ---------- */
+.co-methodes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.co-methodes legend {
+  grid-column: 1 / -1;
+  margin-bottom: 0.35rem;
+  padding: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--charbon);
+}
+
+.co-methode {
+  position: relative;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.8rem 0.9rem 0.8rem 2.6rem;
+  border: 1.5px solid color-mix(in srgb, var(--charbon) 22%, transparent);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--noir) 2%, var(--clair));
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.co-methode input {
+  position: absolute;
+  top: 0.9rem;
+  left: 0.9rem;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--rouge);
+  cursor: pointer;
+}
+
+.co-methode strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.94rem;
+  color: var(--noir);
+}
+
+.co-methode small {
+  font-size: 0.8rem;
+  color: color-mix(in srgb, var(--charbon) 76%, transparent);
+}
+
+.co-methode.actif {
+  border-color: var(--rouge);
+  background: color-mix(in srgb, var(--rouge) 7%, var(--clair));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rouge) 12%, transparent);
+}
+
+.co-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--charbon) 8%, transparent);
+  color: var(--charbon);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.co-note svg {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+  color: var(--rouge);
+}
+
+/* ---------- Récapitulatif ---------- */
+.co-recap {
+  position: sticky;
+  top: 96px;
+  display: grid;
+  gap: 0.9rem;
+  padding: clamp(1.1rem, 2.4vw, 1.5rem);
+  border-radius: 22px;
+  border-top: 5px solid var(--rouge);
+  background: linear-gradient(155deg, var(--noir) 30%, color-mix(in srgb, var(--charbon) 86%, var(--noir)));
+  color: var(--clair);
+  box-shadow: 0 28px 60px -34px color-mix(in srgb, var(--noir) 85%, transparent);
+  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.co-recap-tete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.co-recap-tete h2 {
+  margin: 0;
+  font-family: var(--heading);
+  font-size: 1.65rem;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.co-recap-tete span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 99px;
+  border: 1px solid color-mix(in srgb, var(--clair) 26%, transparent);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--clair) 82%, transparent);
+  white-space: nowrap;
+}
+
+.co-recap-tete span svg {
+  color: var(--rouge);
+}
+
+.co-recap-vehicule {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--clair) 7%, transparent);
+}
+
+.co-recap-vehicule-visuel {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 76px;
+  height: 54px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--clair) 9%, transparent);
+}
+
+.co-recap-vehicule-visuel img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.co-recap-vehicule-visuel .car-fallback {
+  padding: 0.25rem;
+  color: color-mix(in srgb, var(--clair) 65%, transparent);
+  font-size: 0;
+}
+
+.co-recap-vehicule-visuel .car-fallback svg {
+  width: 26px;
+  height: 26px;
+}
+
+.co-recap-vehicule strong {
+  display: block;
+  font-family: var(--heading);
+  font-size: 1.25rem;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.co-recap-vehicule small {
+  display: block;
+  color: color-mix(in srgb, var(--clair) 68%, transparent);
+  font-size: 0.8rem;
+}
+
+.co-recap-lignes {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+}
+
+.co-recap-lignes div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8rem;
+  font-size: 0.9rem;
+}
+
+.co-recap-lignes dt {
+  color: color-mix(in srgb, var(--clair) 66%, transparent);
+}
+
+.co-recap-lignes dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.co-recap-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid color-mix(in srgb, var(--clair) 16%, transparent);
+}
+
+.co-recap-total span {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--clair) 72%, transparent);
+}
+
+.co-recap-total strong {
+  font-family: var(--heading);
+  font-size: 2.15rem;
+  line-height: 1;
+  color: var(--clair);
+}
+
+.co-recap .co-aide {
+  color: color-mix(in srgb, var(--clair) 64%, transparent);
+}
+
+.co-recap .co-erreur {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--rouge) 26%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rouge) 55%, transparent);
+  color: var(--clair);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.co-recap .co-erreur svg {
+  flex-shrink: 0;
+  margin-top: 0.12rem;
+  color: var(--clair);
+}
+
+.co-submit {
+  width: 100%;
+  padding-block: 1rem;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.co-submit:disabled,
+.btn.co-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.co-recap .co-inclus {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--clair) 14%, transparent);
+  list-style: none;
+  font-size: 0.82rem;
+  color: color-mix(in srgb, var(--clair) 76%, transparent);
+}
+
+.co-recap .co-inclus li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.co-recap .co-inclus svg {
+  flex-shrink: 0;
+  color: var(--rouge);
+}
+
+/* ---------- États (chargement, erreur, rôle) ---------- */
+.co-etat {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.8rem;
+  max-width: 560px;
+  margin: clamp(2rem, 8vw, 5rem) auto;
+  padding: clamp(1.5rem, 4vw, 2.6rem);
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--charbon) 16%, transparent);
+  border-top: 5px solid var(--rouge);
+  background: var(--clair);
+  box-shadow: 0 26px 54px -38px color-mix(in srgb, var(--noir) 65%, transparent);
+  text-align: center;
+  animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.co-etat-icone {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--rouge) 12%, transparent);
+  color: var(--rouge);
+}
+
+.co-etat h1,
+.co-etat h2 {
+  margin: 0;
+  font-family: var(--heading);
+  font-size: clamp(1.8rem, 3.6vw, 2.4rem);
+  line-height: 0.98;
+  text-transform: uppercase;
+  color: var(--noir);
+}
+
+.co-etat h1 em,
+.co-etat h2 em {
+  font-style: normal;
+  color: var(--rouge);
+}
+
+.co-etat .fl-eyebrow {
+  color: var(--rouge);
+  font-size: 0.76rem;
+}
+
+.co-etat p {
+  margin: 0;
+  max-width: 48ch;
+  color: var(--charbon);
+  font-size: 0.95rem;
+}
+
+.co-etat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-top: 0.4rem;
+}
+
+.co-etat-actions .btn.ghost {
+  color: var(--noir);
+  border-color: color-mix(in srgb, var(--charbon) 38%, transparent);
+}
+
+.co-etat-actions .btn.ghost:hover {
+  color: var(--clair);
+  background: var(--charbon);
+  border-color: var(--charbon);
+}
+
+.co-chargement {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--charbon) 20%, transparent);
+  border-top-color: var(--rouge);
+  animation: spin 0.8s linear infinite;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .co-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .co-recap {
+    position: static;
+  }
+}
+
+@media (max-width: 680px) {
+  .co-main {
+    padding-inline: 1.1rem;
+  }
+
+  .co-champs,
+  .co-champs--trois {
+    grid-template-columns: 1fr;
+  }
+
+  .co-vehicule {
+    grid-template-columns: 1fr;
+  }
+
+  .co-vehicule-visuel {
+    height: 150px;
+  }
+
+  .co-methodes {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .co-entete,
+  .co-bloc,
+  .co-recap,
+  .co-etat {
+    animation: none;
+  }
+
+  .co-chargement {
+    animation-duration: 2.4s;
+  }
+}

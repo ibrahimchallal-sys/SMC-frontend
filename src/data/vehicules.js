@@ -1,5 +1,7 @@
-// Données locales de la flotte (mêmes colonnes que la table Supabase `vehicules`).
-// Les champs `marque`, `categorie`, etc. sont les libellés des clés étrangères.
+// Fonctions d'affichage partagées par les pages véhicules (les données viennent de
+// l'API Symfony : GET /api/vehicules et GET /api/vehicules/{id}).
+// Le jeu ci-dessous n'est plus utilisé par les pages publiques : il ne sert qu'aux
+// tableaux de bord de démonstration (src/data/admin.js) en attendant leur branchement.
 
 const MARQUES = {
   renault: "5f1c1a10-0000-4000-8000-000000000001",
@@ -29,7 +31,7 @@ const BOITES = {
 const photo = (id) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=80`;
 
-export const VEHICULES = [
+export const VEHICULES_DEMO = [
   {
     id: "a1b2c3d4-1111-4aaa-8bbb-000000000001",
     matricule: "34123-A-6",
@@ -221,23 +223,64 @@ export const VEHICULES = [
   },
 ];
 
-export const trouverVehicule = (id) => VEHICULES.find((v) => v.id === id);
-
 export const formatPrix = (montant, devise = "MAD") =>
   new Intl.NumberFormat("fr-MA", {
     style: "currency",
     currency: devise,
     maximumFractionDigits: 0,
-  }).format(montant);
+  }).format(Number(montant) || 0);
 
 export const formatDate = (iso) =>
-  new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric" }).format(new Date(iso));
+  iso ? new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric" }).format(new Date(iso)) : "—";
 
-export const formatKm = (km) => new Intl.NumberFormat("fr-FR").format(km) + " km";
+export const formatKm = (km) =>
+  km === null || km === undefined ? "—" : new Intl.NumberFormat("fr-FR").format(km) + " km";
 
-export const etatSlug = (etat) =>
-  etat
+export const etatSlug = (etat = "") =>
+  String(etat)
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z]+/g, "-");
+
+const capitaliser = (texte) => (texte ? texte.charAt(0).toUpperCase() + texte.slice(1) : "");
+
+const LIBELLES_ETAT = {
+  disponible: "Disponible",
+  loue: "Loué",
+  maintenance: "Maintenance",
+};
+
+const LIBELLES_CARBURANT = {
+  diesel: "Diesel",
+  essence: "Essence",
+  hybride: "Hybride",
+};
+
+const LIBELLES_BOITE = {
+  manuel: "Manuelle",
+  auto: "Automatique",
+};
+
+// Les libellés sont déduits du code stocké dans `vehicules` (les ids de référence
+// de la base ne sont pas toujours cohérents avec le texte).
+export const etatLabel = (etat) => {
+  const code = String(etat ?? "").toLowerCase();
+  return LIBELLES_ETAT[code] ?? capitaliser(String(etat ?? ""));
+};
+
+export const estDisponible = (vehicule) => etatSlug(vehicule?.etat) === "disponible";
+
+export const carburantCodeLabel = (code) =>
+  LIBELLES_CARBURANT[String(code ?? "").toLowerCase()] ?? capitaliser(String(code ?? ""));
+
+export const carburantLabel = (vehicule) =>
+  carburantCodeLabel(vehicule?.type_carburant) || vehicule?.type_carburant_libelle || "—";
+
+export const boiteCodeLabel = (code) =>
+  LIBELLES_BOITE[String(code ?? "").toLowerCase()] ?? capitaliser(String(code ?? ""));
+
+export const boiteLabel = (vehicule) =>
+  boiteCodeLabel(vehicule?.boite_vitesse) || vehicule?.boite_vitesse_libelle || "—";
+
+export const typeVoitureLabel = (vehicule) => capitaliser(vehicule?.type_voiture) || "—";

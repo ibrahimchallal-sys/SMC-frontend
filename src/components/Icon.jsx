@@ -132,6 +132,12 @@ const PATHS = {
       <path d="M15 8l4 4-4 4M19 12H9" />
     </>
   ),
+  chat: (
+    <>
+      <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-5l-4 3v-3H6a2 2 0 0 1-2-2Z" />
+      <path d="M8 8h8M8 11h5" />
+    </>
+  ),
 };
 
 export function Icon({ name, ...props }) {

@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout.jsx";
 import Champ from "../components/Champ.jsx";
 import { Icon } from "../components/Icon.jsx";
+import { cheminRetour, destinationApresAuth, login, messageErreurAuth } from "../api/auth.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -13,12 +14,17 @@ const POINTS = [
 ];
 
 export default function Connexion() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirect = cheminRetour(searchParams.get("redirect"));
+  const lienInscription = redirect ? `/inscription?redirect=${encodeURIComponent(redirect)}` : "/inscription";
   const [mode, setMode] = useState("login"); // "login" | "forgot"
   const [form, setForm] = useState({ email: "", password: "" });
   const [erreurs, setErreurs] = useState({});
   const [voirMdp, setVoirMdp] = useState(false);
   const [souvenir, setSouvenir] = useState(true);
-  const [connecte, setConnecte] = useState(false);
+  const [enCours, setEnCours] = useState(false);
+  const [erreurServeur, setErreurServeur] = useState("");
   const [lienEnvoye, setLienEnvoye] = useState(false);
 
   useEffect(() => {
@@ -29,13 +35,14 @@ export default function Connexion() {
     const { name, value } = e.target;
     setForm((f) => ({ ...f, [name]: value }));
     if (erreurs[name]) setErreurs((er) => ({ ...er, [name]: undefined }));
+    if (erreurServeur) setErreurServeur("");
   };
 
   const emailValide = EMAIL_RE.test(form.email.trim());
   const mdpValide = form.password.length >= 8;
   const pretADemarrer = emailValide && mdpValide;
 
-  const soumettre = (e) => {
+  const soumettre = async (e) => {
     e.preventDefault();
 
     if (mode === "forgot") {
@@ -50,12 +57,24 @@ export default function Connexion() {
     if (!emailValide) err.email = "Saisissez une adresse e-mail valide.";
     if (!mdpValide) err.password = "Le mot de passe doit contenir au moins 8 caractères.";
     setErreurs(err);
-    if (Object.keys(err).length === 0) setConnecte(true);
+    if (Object.keys(err).length > 0) return;
+
+    setEnCours(true);
+    setErreurServeur("");
+    try {
+      const { utilisateur } = await login(form.email, form.password);
+      navigate(destinationApresAuth(utilisateur, redirect), { replace: true });
+    } catch (error) {
+      setErreurServeur(messageErreurAuth(error, "E-mail ou mot de passe incorrect."));
+    } finally {
+      setEnCours(false);
+    }
   };
 
   const passerEnOubli = () => {
     setMode("forgot");
     setErreurs({});
+    setErreurServeur("");
     setLienEnvoye(false);
     setVoirMdp(false);
   };
@@ -63,14 +82,11 @@ export default function Connexion() {
   const retourConnexion = () => {
     setMode("login");
     setErreurs({});
+    setErreurServeur("");
     setLienEnvoye(false);
-    setConnecte(false);
     setForm({ email: "", password: "" });
     setVoirMdp(false);
   };
-
-  const brut = form.email.split("@")[0].replace(/[._-]+/g, " ").trim().split(" ")[0] || "";
-  const prenom = brut ? brut.charAt(0).toUpperCase() + brut.slice(1) : "";
 
   return (
     <AuthLayout
@@ -84,28 +100,7 @@ export default function Connexion() {
       points={POINTS}
       cote="Paiement sécurisé · Assistance 7j/7"
     >
-      {connecte ? (
-        <div className="auth-succes" role="status">
-          <span className="auth-succes-cercle">
-            <Icon name="check" width="36" height="36" />
-          </span>
-          <p className="auth-eyebrow">Contact établi</p>
-          <h2>
-            Bon retour{prenom ? `, ${prenom}` : ""} <em>!</em>
-          </h2>
-          <p>
-            Vous êtes connecté à votre espace SMC CAR (démonstration). Choisissez votre voiture et prenez la route.
-          </p>
-          <div className="auth-succes-actions">
-            <Link to="/voitures" className="btn">
-              Voir les voitures <Icon name="arrow" width="18" height="18" />
-            </Link>
-            <button type="button" className="btn ligne" onClick={retourConnexion}>
-              Se déconnecter
-            </button>
-          </div>
-        </div>
-      ) : mode === "forgot" && lienEnvoye ? (
+      {mode === "forgot" && lienEnvoye ? (
         <div className="auth-succes" role="status">
           <span className="auth-succes-cercle">
             <Icon name="mail" width="34" height="34" />
@@ -211,8 +206,15 @@ export default function Connexion() {
                   </span>
                 </div>
 
-                <button type="submit" className="btn auth-submit">
-                  <Icon name="key" width="18" height="18" /> Démarrer <Icon name="arrow" width="18" height="18" />
+                {erreurServeur && (
+                  <p className="champ-erreur" role="alert">
+                    {erreurServeur}
+                  </p>
+                )}
+
+                <button type="submit" className="btn auth-submit" disabled={enCours}>
+                  <Icon name="key" width="18" height="18" /> {enCours ? "Connexion…" : "Démarrer"}{" "}
+                  <Icon name="arrow" width="18" height="18" />
                 </button>
               </>
             )}
@@ -226,7 +228,7 @@ export default function Connexion() {
             <p className="auth-bascule">
               {mode === "login" ? (
                 <>
-                  Pas encore de compte ? <Link to="/inscription">Créer un compte</Link>
+                  Pas encore de compte ? <Link to={lienInscription}>Créer un compte</Link>
                 </>
               ) : (
                 <button type="button" className="auth-lien" onClick={retourConnexion}>
@@ -239,7 +241,8 @@ export default function Connexion() {
               <p className="auth-note">
                 <Icon name="shield" width="16" height="16" />
                 <span>
-                  Démonstration : n’importe quel e-mail valide et un mot de passe de 8 caractères minimum fonctionnent.
+                  Connexion sécurisée par jeton JWT. Votre mot de passe est vérifié chiffré côté serveur et n’est jamais
+                  stocké en clair.
                 </span>
               </p>
             )}

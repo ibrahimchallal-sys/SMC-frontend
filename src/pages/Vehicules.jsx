@@ -4,30 +4,80 @@ import Footer from "../components/Footer.jsx";
 import CarCard from "../components/CarCard.jsx";
 import Reveal from "../components/Reveal.jsx";
 import { Icon } from "../components/Icon.jsx";
-import { VEHICULES, formatPrix } from "../data/vehicules.js";
+import { fetchVehicules, messageErreurApi } from "../api/vehicules.js";
+import {
+  boiteCodeLabel,
+  boiteLabel,
+  carburantCodeLabel,
+  carburantLabel,
+  estDisponible,
+  etatLabel,
+  etatSlug,
+  formatPrix,
+  typeVoitureLabel,
+} from "../data/vehicules.js";
 
 const FILTRES_VIDES = { q: "", marque: "", categorie: "", carburant: "", boite: "", etat: "", tri: "defaut" };
 
-const uniques = (cle) => [...new Set(VEHICULES.map((v) => v[cle]))].sort((a, b) => a.localeCompare(b, "fr"));
-
-const MARQUES = uniques("marque");
-const CATEGORIES = uniques("categorie");
-const CARBURANTS = uniques("type_carburant");
-const BOITES = uniques("boite_vitesse");
-const ETATS = uniques("etat");
-
 const normaliser = (texte) =>
-  texte
+  String(texte ?? "")
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
 export default function Vehicules() {
+  const [vehicules, setVehicules] = useState([]);
+  const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState("");
+  const [recharger, setRecharger] = useState(0);
   const [filtres, setFiltres] = useState(FILTRES_VIDES);
 
   useEffect(() => {
     document.title = "Nos voitures — SMC CAR";
   }, []);
+
+  useEffect(() => {
+    let actif = true;
+    setChargement(true);
+    setErreur("");
+
+    fetchVehicules()
+      .then((liste) => {
+        if (actif) setVehicules(liste);
+      })
+      .catch((e) => {
+        if (actif) {
+          setVehicules([]);
+          setErreur(messageErreurApi(e));
+        }
+      })
+      .finally(() => {
+        if (actif) setChargement(false);
+      });
+
+    return () => {
+      actif = false;
+    };
+  }, [recharger]);
+
+  const options = useMemo(() => {
+    const marques = [...new Set(vehicules.map((v) => v.marque).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, "fr")
+    );
+    const categories = [...new Set(vehicules.map((v) => v.categorie).filter(Boolean))].sort((a, b) =>
+      a.localeCompare(b, "fr")
+    );
+    const carburants = [...new Set(vehicules.map((v) => v.type_carburant).filter(Boolean))].sort((a, b) =>
+      carburantCodeLabel(a).localeCompare(carburantCodeLabel(b), "fr")
+    );
+    const boites = [...new Set(vehicules.map((v) => v.boite_vitesse).filter(Boolean))].sort((a, b) =>
+      boiteCodeLabel(a).localeCompare(boiteCodeLabel(b), "fr")
+    );
+    const etats = [...new Set(vehicules.map((v) => etatSlug(v.etat)).filter(Boolean))].sort((a, b) =>
+      etatLabel(a).localeCompare(etatLabel(b), "fr")
+    );
+    return { marques, categories, carburants, boites, etats };
+  }, [vehicules]);
 
   const maj = (e) => setFiltres((f) => ({ ...f, [e.target.name]: e.target.value }));
   const reinitialiser = () => setFiltres(FILTRES_VIDES);
@@ -36,34 +86,37 @@ export default function Vehicules() {
 
   const resultats = useMemo(() => {
     const requete = normaliser(filtres.q.trim());
-    const liste = VEHICULES.filter((v) => {
+    const liste = vehicules.filter((v) => {
       const correspondTexte =
         !requete ||
-        normaliser(`${v.modele} ${v.marque} ${v.matricule} ${v.categorie} ${v.type_voiture}`).includes(requete);
+        normaliser(
+          `${v.modele} ${v.marque ?? ""} ${v.matricule} ${v.categorie ?? ""} ${typeVoitureLabel(v)} ${carburantLabel(v)} ${boiteLabel(v)}`
+        ).includes(requete);
+
       return (
         correspondTexte &&
         (!filtres.marque || v.marque === filtres.marque) &&
         (!filtres.categorie || v.categorie === filtres.categorie) &&
         (!filtres.carburant || v.type_carburant === filtres.carburant) &&
         (!filtres.boite || v.boite_vitesse === filtres.boite) &&
-        (!filtres.etat || v.etat === filtres.etat)
+        (!filtres.etat || etatSlug(v.etat) === filtres.etat)
       );
     });
 
     switch (filtres.tri) {
       case "prix-asc":
-        return [...liste].sort((a, b) => a.prix_jour - b.prix_jour);
+        return [...liste].sort((a, b) => Number(a.prix_jour) - Number(b.prix_jour));
       case "prix-desc":
-        return [...liste].sort((a, b) => b.prix_jour - a.prix_jour);
+        return [...liste].sort((a, b) => Number(b.prix_jour) - Number(a.prix_jour));
       case "km":
-        return [...liste].sort((a, b) => a.kilometrage - b.kilometrage);
+        return [...liste].sort((a, b) => Number(a.kilometrage) - Number(b.kilometrage));
       default:
         return liste;
     }
-  }, [filtres]);
+  }, [filtres, vehicules]);
 
-  const disponibles = VEHICULES.filter((v) => v.etat === "Disponible").length;
-  const prixMini = Math.min(...VEHICULES.map((v) => v.prix_jour));
+  const disponibles = vehicules.filter(estDisponible).length;
+  const prixMini = vehicules.length ? Math.min(...vehicules.map((v) => Number(v.prix_jour))) : null;
 
   return (
     <div className="page page-voitures">
@@ -87,15 +140,15 @@ export default function Vehicules() {
           </p>
           <div className="fl-stats" style={{ "--i": 4 }}>
             <div>
-              <strong>{VEHICULES.length}</strong>
+              <strong>{chargement ? "…" : vehicules.length}</strong>
               <span>véhicules</span>
             </div>
             <div>
-              <strong>{disponibles}</strong>
+              <strong>{chargement ? "…" : disponibles}</strong>
               <span>disponibles</span>
             </div>
             <div>
-              <strong>{formatPrix(prixMini)}</strong>
+              <strong>{prixMini !== null ? formatPrix(prixMini) : "—"}</strong>
               <span>à partir de / jour</span>
             </div>
           </div>
@@ -121,7 +174,7 @@ export default function Vehicules() {
               <span>Marque</span>
               <select name="marque" value={filtres.marque} onChange={maj}>
                 <option value="">Toutes</option>
-                {MARQUES.map((m) => (
+                {options.marques.map((m) => (
                   <option key={m} value={m}>
                     {m}
                   </option>
@@ -132,7 +185,7 @@ export default function Vehicules() {
               <span>Catégorie</span>
               <select name="categorie" value={filtres.categorie} onChange={maj}>
                 <option value="">Toutes</option>
-                {CATEGORIES.map((c) => (
+                {options.categories.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -143,9 +196,9 @@ export default function Vehicules() {
               <span>Carburant</span>
               <select name="carburant" value={filtres.carburant} onChange={maj}>
                 <option value="">Tous</option>
-                {CARBURANTS.map((c) => (
+                {options.carburants.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {carburantCodeLabel(c)}
                   </option>
                 ))}
               </select>
@@ -154,9 +207,9 @@ export default function Vehicules() {
               <span>Boîte</span>
               <select name="boite" value={filtres.boite} onChange={maj}>
                 <option value="">Toutes</option>
-                {BOITES.map((b) => (
+                {options.boites.map((b) => (
                   <option key={b} value={b}>
-                    {b}
+                    {boiteCodeLabel(b)}
                   </option>
                 ))}
               </select>
@@ -165,9 +218,9 @@ export default function Vehicules() {
               <span>État</span>
               <select name="etat" value={filtres.etat} onChange={maj}>
                 <option value="">Tous</option>
-                {ETATS.map((e) => (
+                {options.etats.map((e) => (
                   <option key={e} value={e}>
-                    {e}
+                    {etatLabel(e)}
                   </option>
                 ))}
               </select>
@@ -185,8 +238,16 @@ export default function Vehicules() {
 
           <div className="fl-toolbar-bas">
             <p role="status" aria-live="polite">
-              <strong>{resultats.length}</strong> véhicule{resultats.length > 1 ? "s" : ""}
-              {filtresActifs ? " correspondant à votre recherche" : " dans la flotte"}
+              {chargement ? (
+                "Chargement de la flotte…"
+              ) : erreur && vehicules.length === 0 ? (
+                "Flotte indisponible"
+              ) : (
+                <>
+                  <strong>{resultats.length}</strong> véhicule{resultats.length > 1 ? "s" : ""}
+                  {filtresActifs ? " correspondant à votre recherche" : " dans la flotte"}
+                </>
+              )}
             </p>
             {filtresActifs && (
               <button type="button" className="fl-reset" onClick={reinitialiser}>
@@ -196,12 +257,33 @@ export default function Vehicules() {
           </div>
         </Reveal>
 
-        {resultats.length > 0 ? (
+        {chargement && vehicules.length === 0 ? (
+          <Reveal className="fl-vide" role="status" aria-live="polite">
+            <Icon name="car" width="40" height="40" />
+            <h2>Chargement de la flotte…</h2>
+            <p>Les véhicules sont récupérés depuis la base de données.</p>
+          </Reveal>
+        ) : erreur && vehicules.length === 0 ? (
+          <Reveal className="fl-vide" role="alert">
+            <Icon name="car" width="40" height="40" />
+            <h2>Impossible de charger les véhicules</h2>
+            <p>{erreur}</p>
+            <button type="button" className="btn" onClick={() => setRecharger((n) => n + 1)}>
+              Réessayer
+            </button>
+          </Reveal>
+        ) : resultats.length > 0 ? (
           <div className="fl-grille">
             {resultats.map((v, i) => (
               <CarCard key={v.id} vehicule={v} index={i} />
             ))}
           </div>
+        ) : vehicules.length === 0 ? (
+          <Reveal className="fl-vide">
+            <Icon name="car" width="40" height="40" />
+            <h2>Aucun véhicule dans la flotte</h2>
+            <p>La base de données ne contient aucun véhicule pour le moment.</p>
+          </Reveal>
         ) : (
           <Reveal className="fl-vide">
             <Icon name="search" width="40" height="40" />
